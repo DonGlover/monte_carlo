@@ -1,0 +1,22 @@
+# Node dependencies
+node_modules/
+
+# Build outputs
+dist/
+out/
+.vite/
+*.log
+
+# SQLite database files
+*.db
+
+# OS/system files
+.DS_Store
+Thumbs.db
+
+# Vite/Electron Forge
+build/
+*.tsbuildinfo
+
+# Env files
+.env*
