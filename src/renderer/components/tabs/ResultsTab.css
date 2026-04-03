@@ -1,0 +1,133 @@
+.results-tab {
+  padding: 24px;
+}
+
+.results-tab__title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.results-tab__empty-text {
+  color: #999;
+  font-size: 14px;
+}
+
+.results-tab__summary-card {
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.results-tab__summary-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.results-tab__summary-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.results-tab__summary-rate {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.results-tab__stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+}
+
+.results-tab__stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.results-tab__stat-label {
+  font-size: 13px;
+  color: #666;
+}
+
+.results-tab__stat-value {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-tab__section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.results-tab__table-wrapper {
+  overflow-x: auto;
+}
+
+.results-tab__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.results-tab__th {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 2px solid #e0e0e0;
+  color: #666;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.results-tab__tr {
+  cursor: pointer;
+}
+
+.results-tab__tr--selected {
+  background: #e8f0fe;
+}
+
+.results-tab__td,
+.results-tab__td-right {
+  padding: 8px 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.results-tab__td-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-tab__td-right--strong {
+  font-weight: 600;
+}
+
+.results-tab__delete-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #b00;
+  padding: 0;
+}
+
+.results-tab__text--good {
+  color: #28a745;
+}
+
+.results-tab__text--warn {
+  color: #ffc107;
+}
+
+.results-tab__text--bad {
+  color: #dc3545;
+}

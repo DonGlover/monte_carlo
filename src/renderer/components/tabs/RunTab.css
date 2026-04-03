@@ -1,0 +1,157 @@
+.run-tab {
+  padding: 24px;
+  max-width: 600px;
+}
+
+.run-tab__title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.run-tab__warning-box {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.run-tab__warning-item {
+  color: #856404;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.run-tab__field {
+  margin-bottom: 16px;
+}
+
+.run-tab__label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #000;
+  margin-bottom: 4px;
+}
+
+.run-tab__select,
+.run-tab__input {
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.run-tab__value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.run-tab__run-button {
+  padding: 10px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: #4285f4;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+
+.run-tab__button--disabled {
+  background: #94b8f0;
+  cursor: not-allowed;
+}
+
+.run-tab__progress-container {
+  margin-bottom: 16px;
+}
+
+.run-tab__progress {
+  width: 100%;
+  height: 8px;
+  margin-bottom: 4px;
+}
+
+.run-tab__progress-text {
+  font-size: 12px;
+  color: #666;
+}
+
+.run-tab__error-box {
+  background: #fdecea;
+  border: 1px solid #f5c6cb;
+  border-radius: 6px;
+  padding: 12px 16px;
+  color: #721c24;
+  font-size: 13px;
+}
+
+.run-tab__success-box {
+  background: #d4edda;
+  border: 1px solid #c3e6cb;
+  border-radius: 6px;
+  padding: 12px 16px;
+  color: #155724;
+  font-size: 13px;
+}
+
+.run-tab__export-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.run-tab__export-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.run-tab__button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.run-tab__export-button {
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #5f6368;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.run-tab__export-msg {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #155724;
+  background: #d4edda;
+  border: 1px solid #c3e6cb;
+  border-radius: 4px;
+  padding: 6px 10px;
+  word-break: break-all;
+}
+
+.run-tab__chart-wrap {
+  margin-top: 24px;
+}
+
+.run-tab__redraw-button {
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #34a853;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 12px;
+}

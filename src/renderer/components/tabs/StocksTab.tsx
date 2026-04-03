@@ -1,6 +1,7 @@
 import { useScenario } from '../../context/ScenarioContext';
 import { VestedLotsTable } from '../stocks/VestedLotsTable';
 import { UnvestedScheduleTable } from '../stocks/UnvestedScheduleTable';
+import './StocksTab.css';
 
 export function StocksTab() {
   const { state } = useScenario();
@@ -12,7 +13,7 @@ export function StocksTab() {
   const unvested = lots.filter(l => l.lot_type === 'unvested');
 
   return (
-    <div style={{ padding: 24, maxWidth: 1000 }}>
+    <div className="stocks-tab">
       <VestedLotsTable lots={vested} scenarioId={scenario.id} />
       <UnvestedScheduleTable lots={unvested} scenarioId={scenario.id} />
     </div>

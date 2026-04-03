@@ -1,0 +1,140 @@
+.stock-table__section {
+  margin-bottom: 32px;
+}
+
+.stock-table__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.stock-table__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #444;
+  margin: 0;
+}
+
+.stock-table__add-btn {
+  font-size: 12px;
+  padding: 4px 12px;
+  border: 1px solid #4285f4;
+  border-radius: 4px;
+  background: #fff;
+  color: #4285f4;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.stock-table__empty {
+  font-size: 13px;
+  color: #aaa;
+  padding: 8px 0;
+}
+
+.stock-table__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.stock-table__th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: #888;
+  padding: 4px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.stock-table__th--right {
+  text-align: right;
+}
+
+.stock-table__th--center {
+  text-align: center;
+}
+
+.stock-table__th--action {
+  width: 30px;
+}
+
+.stock-table__td {
+  padding: 3px 4px;
+}
+
+.stock-table__td--right {
+  text-align: right;
+}
+
+.stock-table__td--center {
+  text-align: center;
+}
+
+.stock-table__td--action {
+  text-align: center;
+}
+
+.stock-table__input,
+.stock-table__num-input {
+  padding: 4px 6px;
+  font-size: 12px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  outline: none;
+}
+
+.stock-table__input--date {
+  width: 100px;
+}
+
+.stock-table__num-input {
+  width: 75px;
+  text-align: right;
+}
+
+.stock-table__num-input--short {
+  width: 60px;
+}
+
+.stock-table__computed {
+  padding: 3px 4px;
+  text-align: right;
+  font-size: 12px;
+  color: #555;
+  background: #f8f9fa;
+}
+
+.stock-table__computed--gain {
+  color: #34a853;
+}
+
+.stock-table__computed--loss {
+  color: #ea4335;
+}
+
+.stock-table__delete-btn {
+  background: none;
+  border: none;
+  color: #ccc;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.stock-table__totals-row {
+  border-top: 2px solid #333;
+}
+
+.stock-table__totals-label {
+  padding: 6px 4px;
+  font-weight: 700;
+  color: #333;
+}
+
+.stock-table__totals-num {
+  padding: 6px 4px;
+  text-align: right;
+  font-weight: 700;
+  color: #333;
+}

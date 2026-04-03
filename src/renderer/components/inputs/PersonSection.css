@@ -1,0 +1,25 @@
+.person-section {
+  margin-bottom: 24px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+.person-section__heading { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: #1a1a2e; }
+.person-section__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 20px;
+}
+.person-section__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.person-section__label { font-size: 11px; font-weight: 700; color: #000; }
+.person-section__input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  outline: none;
+}
+.person-section__input--w100 { width: 100%; }
+.person-section__input--w120 { width: 100%; }
+.person-section__input--w130 { width: 100%; }

@@ -7,6 +7,7 @@ import {
   ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import type { TrialResult } from '../../types/models';
+import './OutcomeDistributionChart.css';
 
 interface OutcomeDistributionChartProps {
   parametricTrials: TrialResult[] | null;
@@ -67,8 +68,8 @@ export function OutcomeDistributionChart({ parametricTrials, historicalTrials }:
   const hasHistorical = historicalTrials !== null && historicalTrials.length > 0;
 
   return (
-    <div style={{ marginBottom: 24 }}>
-      <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Outcome Distribution</h3>
+    <div className="outcome-distribution-chart">
+      <h3 className="outcome-distribution-chart__title">Outcome Distribution</h3>
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#eee" />

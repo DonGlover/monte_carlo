@@ -4,6 +4,7 @@ import { api } from '../../api';
 import type { SimParams, SimulationRun } from '../../types/models';
 import { TimeSeriesChart } from '../results/TimeSeriesChart';
 import type { YearSnapshotData } from '../results/TimeSeriesChart';
+import './RunTab.css';
 
 export function RunTab() {
   const { state } = useScenario();
@@ -133,23 +134,23 @@ export function RunTab() {
     : 0;
 
   return (
-    <div style={styles.container}>
-      <h2 style={styles.title}>Run Simulation</h2>
+    <div className="run-tab">
+      <h2 className="run-tab__title">Run Simulation</h2>
 
       {/* Warnings */}
       {warnings.length > 0 && (
-        <div style={styles.warningBox}>
+        <div className="run-tab__warning-box">
           {warnings.map((w, i) => (
-            <div key={i} style={styles.warningItem}>⚠ {w}</div>
+            <div key={i} className="run-tab__warning-item">⚠ {w}</div>
           ))}
         </div>
       )}
 
       {/* Engine selector */}
-      <div style={styles.field}>
-        <label style={styles.label}>Engine</label>
+      <div className="run-tab__field">
+        <label className="run-tab__label">Engine</label>
         <select
-          style={styles.select}
+          className="run-tab__select"
           value={engine}
           onChange={e => setEngine(e.target.value as 'parametric' | 'historical')}
           disabled={running}
@@ -160,16 +161,16 @@ export function RunTab() {
       </div>
 
       {/* Trial count display */}
-      <div style={styles.field}>
-        <label style={styles.label}>Trials</label>
-        <span style={styles.value}>{trialCount.toLocaleString()}</span>
+      <div className="run-tab__field">
+        <label className="run-tab__label">Trials</label>
+        <span className="run-tab__value">{trialCount.toLocaleString()}</span>
       </div>
 
       {/* Note field */}
-      <div style={styles.field}>
-        <label style={styles.label}>Run Note (optional)</label>
+      <div className="run-tab__field">
+        <label className="run-tab__label">Run Note (optional)</label>
         <input
-          style={styles.input}
+          className="run-tab__input"
           type="text"
           value={note}
           onChange={e => setNote(e.target.value)}
@@ -180,10 +181,7 @@ export function RunTab() {
 
       {/* Run button */}
       <button
-        style={{
-          ...styles.runButton,
-          ...(running ? styles.runButtonDisabled : {}),
-        }}
+        className={`run-tab__run-button${running ? ' run-tab__button--disabled' : ''}`}
         onClick={handleRun}
         disabled={running}
       >
@@ -192,16 +190,9 @@ export function RunTab() {
 
       {/* Progress bar */}
       {running && progress && (
-        <div style={styles.progressContainer}>
-          <div style={styles.progressTrack}>
-            <div
-              style={{
-                ...styles.progressFill,
-                width: `${progressPct}%`,
-              }}
-            />
-          </div>
-          <span style={styles.progressText}>
+        <div className="run-tab__progress-container">
+          <progress className="run-tab__progress" max={100} value={progressPct} />
+          <span className="run-tab__progress-text">
             {progress.completedTrials.toLocaleString()} / {progress.totalTrials.toLocaleString()} trials ({progressPct}%)
           </span>
         </div>
@@ -209,27 +200,27 @@ export function RunTab() {
 
       {/* Error */}
       {error && (
-        <div style={styles.errorBox}>
+        <div className="run-tab__error-box">
           {error}
         </div>
       )}
 
       {/* Success */}
       {lastRunId && !running && (
-        <div style={styles.successBox}>
+        <div className="run-tab__success-box">
           Simulation complete. Run #{lastRunId} saved. View results on the Results tab.
         </div>
       )}
 
       {/* Export section */}
       {runs.length > 0 && (
-        <div style={styles.exportSection}>
-          <div style={styles.exportTitle}>Export</div>
+        <div className="run-tab__export-section">
+          <div className="run-tab__export-title">Export</div>
           {runs.length > 1 && (
-            <div style={styles.field}>
-              <label style={styles.label}>Run</label>
+            <div className="run-tab__field">
+              <label className="run-tab__label">Run</label>
               <select
-                style={styles.select}
+                className="run-tab__select"
                 value={exportRunId ?? ''}
                 onChange={e => setExportRunId(Number(e.target.value))}
                 disabled={exporting}
@@ -242,16 +233,16 @@ export function RunTab() {
               </select>
             </div>
           )}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="run-tab__button-row">
             <button
-              style={{ ...styles.exportBtn, ...(exporting ? styles.runButtonDisabled : {}) }}
+              className={`run-tab__export-button${exporting ? ' run-tab__button--disabled' : ''}`}
               onClick={() => handleExport('csv')}
               disabled={exporting || exportRunId === null}
             >
               Export CSV
             </button>
             <button
-              style={{ ...styles.exportBtn, ...(exporting ? styles.runButtonDisabled : {}) }}
+              className={`run-tab__export-button${exporting ? ' run-tab__button--disabled' : ''}`}
               onClick={() => handleExport('pdf')}
               disabled={exporting || exportRunId === null}
             >
@@ -259,7 +250,7 @@ export function RunTab() {
             </button>
           </div>
           {exportMsg && (
-            <div style={exportMsg.startsWith('Export failed') ? styles.errorBox : styles.exportMsgBox}>
+            <div className={exportMsg.startsWith('Export failed') ? 'run-tab__error-box' : 'run-tab__export-msg'}>
               {exportMsg}
             </div>
           )}
@@ -267,12 +258,9 @@ export function RunTab() {
       )}
 
       {/* Time-series chart */}
-      {!running && (        <div style={{ marginTop: 24 }}>
+      {!running && (        <div className="run-tab__chart-wrap">
           <button
-            style={{
-              ...styles.redrawButton,
-              ...(drawingTrial ? styles.runButtonDisabled : {}),
-            }}
+            className={`run-tab__redraw-button${drawingTrial ? ' run-tab__button--disabled' : ''}`}
             onClick={handleDrawTrial}
             disabled={drawingTrial}
           >
@@ -286,150 +274,3 @@ export function RunTab() {
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    padding: 24,
-    maxWidth: 600,
-  },
-  title: {
-    margin: '0 0 16px',
-    fontSize: 20,
-    fontWeight: 600,
-  },
-  warningBox: {
-    background: '#fff3cd',
-    border: '1px solid #ffc107',
-    borderRadius: 6,
-    padding: '12px 16px',
-    marginBottom: 16,
-  },
-  warningItem: {
-    color: '#856404',
-    fontSize: 13,
-    marginBottom: 4,
-  },
-  field: {
-    marginBottom: 16,
-  },
-  label: {
-    display: 'block',
-    fontSize: 13,
-    fontWeight: 500,
-    color: '#555',
-    marginBottom: 4,
-  },
-  select: {
-    padding: '8px 12px',
-    fontSize: 14,
-    border: '1px solid #ccc',
-    borderRadius: 4,
-    width: '100%',
-    boxSizing: 'border-box' as const,
-  },
-  input: {
-    padding: '8px 12px',
-    fontSize: 14,
-    border: '1px solid #ccc',
-    borderRadius: 4,
-    width: '100%',
-    boxSizing: 'border-box' as const,
-  },
-  value: {
-    fontSize: 14,
-    fontWeight: 600,
-  },
-  runButton: {
-    padding: '10px 24px',
-    fontSize: 15,
-    fontWeight: 600,
-    color: '#fff',
-    background: '#4285f4',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-    marginBottom: 16,
-  },
-  runButtonDisabled: {
-    background: '#94b8f0',
-    cursor: 'not-allowed',
-  },
-  progressContainer: {
-    marginBottom: 16,
-  },
-  progressTrack: {
-    height: 8,
-    background: '#e0e0e0',
-    borderRadius: 4,
-    overflow: 'hidden',
-    marginBottom: 4,
-  },
-  progressFill: {
-    height: '100%',
-    background: '#4285f4',
-    borderRadius: 4,
-    transition: 'width 0.2s',
-  },
-  progressText: {
-    fontSize: 12,
-    color: '#666',
-  },
-  errorBox: {
-    background: '#fdecea',
-    border: '1px solid #f5c6cb',
-    borderRadius: 6,
-    padding: '12px 16px',
-    color: '#721c24',
-    fontSize: 13,
-  },
-  successBox: {
-    background: '#d4edda',
-    border: '1px solid #c3e6cb',
-    borderRadius: 6,
-    padding: '12px 16px',
-    color: '#155724',
-    fontSize: 13,
-  },
-  redrawButton: {
-    padding: '8px 18px',
-    fontSize: 13,
-    fontWeight: 600,
-    color: '#fff',
-    background: '#34a853',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-    marginBottom: 12,
-  },
-  exportSection: {
-    marginTop: 24,
-    paddingTop: 20,
-    borderTop: '1px solid #e0e0e0',
-  },
-  exportTitle: {
-    fontSize: 14,
-    fontWeight: 600,
-    color: '#333',
-    marginBottom: 12,
-  },
-  exportBtn: {
-    padding: '8px 18px',
-    fontSize: 13,
-    fontWeight: 600,
-    color: '#fff',
-    background: '#5f6368',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-  },
-  exportMsgBox: {
-    marginTop: 8,
-    fontSize: 12,
-    color: '#155724',
-    background: '#d4edda',
-    border: '1px solid #c3e6cb',
-    borderRadius: 4,
-    padding: '6px 10px',
-    wordBreak: 'break-all' as const,
-  },
-};

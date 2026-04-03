@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { StockLot } from '../../types/models';
+import './StockTables.css';
 
 interface Props {
   lots: StockLot[];
@@ -54,28 +55,28 @@ export function VestedLotsTable({ lots, scenarioId }: Props) {
   );
 
   return (
-    <div style={styles.section}>
-      <div style={styles.header}>
-        <h4 style={styles.title}>Vested Lots</h4>
-        <button style={styles.addBtn} onClick={addLot}>+ Add Lot</button>
+    <div className="stock-table__section">
+      <div className="stock-table__header">
+        <h4 className="stock-table__title">Vested Lots</h4>
+        <button className="stock-table__add-btn" onClick={addLot}>+ Add Lot</button>
       </div>
       {lots.length === 0 ? (
-        <div style={styles.empty}>No vested lots.</div>
+        <div className="stock-table__empty">No vested lots.</div>
       ) : (
-        <table style={styles.table}>
+        <table className="stock-table__table">
           <thead>
             <tr>
-              <th style={styles.th}>Acq. Date</th>
-              <th style={styles.thR}>Shares</th>
-              <th style={styles.thR}>Cost/Share</th>
-              <th style={styles.thR}>Price</th>
-              <th style={styles.thR}>Sale Year</th>
-              <th style={styles.thR}>Carry Fwd</th>
-              <th style={styles.thR}>Gross</th>
-              <th style={styles.thR}>Gain</th>
-              <th style={styles.thR}>Tax</th>
-              <th style={styles.thR}>Net</th>
-              <th style={{ width: 30 }}></th>
+              <th className="stock-table__th">Acq. Date</th>
+              <th className="stock-table__th stock-table__th--right">Shares</th>
+              <th className="stock-table__th stock-table__th--right">Cost/Share</th>
+              <th className="stock-table__th stock-table__th--right">Price</th>
+              <th className="stock-table__th stock-table__th--right">Sale Year</th>
+              <th className="stock-table__th stock-table__th--right">Carry Fwd</th>
+              <th className="stock-table__th stock-table__th--right">Gross</th>
+              <th className="stock-table__th stock-table__th--right">Gain</th>
+              <th className="stock-table__th stock-table__th--right">Tax</th>
+              <th className="stock-table__th stock-table__th--right">Net</th>
+              <th className="stock-table__th stock-table__th--action"></th>
             </tr>
           </thead>
           <tbody>
@@ -83,30 +84,30 @@ export function VestedLotsTable({ lots, scenarioId }: Props) {
               const c = computeRow(lot);
               return (
                 <tr key={lot.id}>
-                  <td style={styles.td}>
-                    <input type="text" defaultValue={lot.acquisition_date ?? ''} onBlur={e => { if (e.target.value !== (lot.acquisition_date ?? '')) save(lot.id, 'acquisition_date', e.target.value || null); }} style={{ ...styles.input, width: 100 }} placeholder="YYYY-MM-DD" />
+                  <td className="stock-table__td">
+                    <input type="text" defaultValue={lot.acquisition_date ?? ''} onBlur={e => { if (e.target.value !== (lot.acquisition_date ?? '')) save(lot.id, 'acquisition_date', e.target.value || null); }} className="stock-table__input stock-table__input--date" placeholder="YYYY-MM-DD" />
                   </td>
-                  <td style={styles.tdR}><input type="number" defaultValue={lot.shares ?? ''} onBlur={numBlur(lot.id, 'shares', lot.shares)} style={styles.numInput} /></td>
-                  <td style={styles.tdR}><input type="number" defaultValue={lot.cost_basis_per_share ?? ''} onBlur={numBlur(lot.id, 'cost_basis_per_share', lot.cost_basis_per_share)} style={styles.numInput} step="0.01" /></td>
-                  <td style={styles.tdR}><input type="number" defaultValue={lot.assumed_price ?? ''} onBlur={numBlur(lot.id, 'assumed_price', lot.assumed_price)} style={styles.numInput} step="0.01" /></td>
-                  <td style={styles.tdR}><input type="number" defaultValue={lot.sale_year ?? ''} onBlur={numBlur(lot.id, 'sale_year', lot.sale_year)} style={{ ...styles.numInput, width: 60 }} /></td>
-                  <td style={styles.tdR}><input type="number" defaultValue={lot.loss_carryforward ?? ''} onBlur={numBlur(lot.id, 'loss_carryforward', lot.loss_carryforward)} style={styles.numInput} /></td>
-                  <td style={styles.computed}>{c.gross.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-                  <td style={{ ...styles.computed, color: c.gain >= 0 ? '#34a853' : '#ea4335' }}>{c.gain.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-                  <td style={styles.computed}>{c.tax.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-                  <td style={styles.computed}>{c.net.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-                  <td style={styles.tdAction}><button style={styles.deleteBtn} onClick={() => deleteLot(lot.id)}>✕</button></td>
+                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.shares ?? ''} onBlur={numBlur(lot.id, 'shares', lot.shares)} className="stock-table__num-input" /></td>
+                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.cost_basis_per_share ?? ''} onBlur={numBlur(lot.id, 'cost_basis_per_share', lot.cost_basis_per_share)} className="stock-table__num-input" step="0.01" /></td>
+                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.assumed_price ?? ''} onBlur={numBlur(lot.id, 'assumed_price', lot.assumed_price)} className="stock-table__num-input" step="0.01" /></td>
+                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.sale_year ?? ''} onBlur={numBlur(lot.id, 'sale_year', lot.sale_year)} className="stock-table__num-input stock-table__num-input--short" /></td>
+                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.loss_carryforward ?? ''} onBlur={numBlur(lot.id, 'loss_carryforward', lot.loss_carryforward)} className="stock-table__num-input" /></td>
+                  <td className="stock-table__computed">{c.gross.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                  <td className={`stock-table__computed ${c.gain >= 0 ? 'stock-table__computed--gain' : 'stock-table__computed--loss'}`}>{c.gain.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                  <td className="stock-table__computed">{c.tax.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                  <td className="stock-table__computed">{c.net.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+                  <td className="stock-table__td stock-table__td--action"><button className="stock-table__delete-btn" onClick={() => deleteLot(lot.id)}>✕</button></td>
                 </tr>
               );
             })}
           </tbody>
           <tfoot>
-            <tr style={styles.totalsRow}>
-              <td colSpan={6} style={styles.totalsLabel}>Totals</td>
-              <td style={styles.totalsNum}>{totals.gross.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-              <td style={styles.totalsNum}>{totals.gain.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-              <td style={styles.totalsNum}>{totals.tax.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-              <td style={styles.totalsNum}>{totals.net.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+            <tr className="stock-table__totals-row">
+              <td colSpan={6} className="stock-table__totals-label">Totals</td>
+              <td className="stock-table__totals-num">{totals.gross.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+              <td className="stock-table__totals-num">{totals.gain.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+              <td className="stock-table__totals-num">{totals.tax.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
+              <td className="stock-table__totals-num">{totals.net.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
               <td></td>
             </tr>
           </tfoot>
@@ -115,27 +116,3 @@ export function VestedLotsTable({ lots, scenarioId }: Props) {
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  section: { marginBottom: 32 },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  title: { fontSize: 14, fontWeight: 600, color: '#444', margin: 0 },
-  addBtn: {
-    fontSize: 12, padding: '4px 12px', border: '1px solid #4285f4', borderRadius: 4,
-    background: '#fff', color: '#4285f4', cursor: 'pointer', fontWeight: 500,
-  },
-  empty: { fontSize: 13, color: '#aaa', padding: '8px 0' },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: 13 },
-  th: { textAlign: 'left', fontSize: 11, fontWeight: 600, color: '#888', padding: '4px', borderBottom: '1px solid #e0e0e0' },
-  thR: { textAlign: 'right', fontSize: 11, fontWeight: 600, color: '#888', padding: '4px', borderBottom: '1px solid #e0e0e0' },
-  td: { padding: '3px 4px' },
-  tdR: { padding: '3px 4px', textAlign: 'right' },
-  tdAction: { padding: '3px 4px', textAlign: 'center' },
-  input: { padding: '4px 6px', fontSize: 12, border: '1px solid #ddd', borderRadius: 3, outline: 'none' },
-  numInput: { width: 75, padding: '4px 6px', fontSize: 12, border: '1px solid #ddd', borderRadius: 3, outline: 'none', textAlign: 'right' },
-  computed: { padding: '3px 4px', textAlign: 'right', fontSize: 12, color: '#555', background: '#f8f9fa' },
-  deleteBtn: { background: 'none', border: 'none', color: '#ccc', fontSize: 14, cursor: 'pointer' },
-  totalsRow: { borderTop: '2px solid #333' },
-  totalsLabel: { padding: '6px 4px', fontWeight: 700, color: '#333' },
-  totalsNum: { padding: '6px 4px', textAlign: 'right', fontWeight: 700, color: '#333' },
-};

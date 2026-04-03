@@ -1,0 +1,23 @@
+.sim-assumptions { margin-bottom: 24px; }
+.sim-assumptions__heading { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #1a1a2e; }
+.sim-assumptions__sub-heading { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.sim-assumptions__row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sim-assumptions__label { width: 120px; font-size: 13px; font-weight: 700; color: #000; }
+.sim-assumptions__select-input { font-size: 13px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; }
+.sim-assumptions__section { margin-bottom: 16px; }
+.sim-assumptions__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 20px;
+}
+.sim-assumptions__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sim-assumptions__field-label { font-size: 11px; font-weight: 700; color: #000; }
+.sim-assumptions__input {
+  width: 100%;
+  padding: 5px 8px; font-size: 13px; border: 1px solid #ccc;
+  border-radius: 4px; outline: none;
+}
+.sim-assumptions__input--w90 { width: 100%; }
+.sim-assumptions__input--w100 { width: 100%; }
+.sim-assumptions__input--w120 { width: 100%; }
+.sim-assumptions__input--w200 { width: 100%; }

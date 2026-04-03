@@ -1,0 +1,107 @@
+.budget-tab {
+  padding: 24px;
+  max-width: 800px;
+}
+
+.budget-tab__warning-banner {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #856404;
+}
+
+.budget-tab__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.budget-tab__tier-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.budget-tab__control-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #000;
+  margin-right: 8px;
+}
+
+.budget-tab__tier-btn {
+  padding: 5px 14px;
+  font-size: 12px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+  color: #555;
+}
+
+.budget-tab__tier-btn--active {
+  background: #4285f4;
+  color: #fff;
+  border-color: #4285f4;
+  font-weight: 600;
+}
+
+.budget-tab__grand-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 112px 112px 30px;
+  column-gap: 0;
+  padding: 12px 4px;
+  border-top: 2px solid #333;
+  margin-top: 8px;
+  align-items: center;
+}
+
+.budget-tab__grand-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #333;
+}
+
+.budget-tab__grand-num {
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+  color: #333;
+  padding-right: 4px;
+}
+
+.budget-tab__annual-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 112px 112px 30px;
+  column-gap: 0;
+  padding: 6px 4px;
+  margin-top: 2px;
+  align-items: center;
+}
+
+.budget-tab__annual-label {
+  font-size: 13px;
+  color: #888;
+  font-style: italic;
+}
+
+.budget-tab__annual-num {
+  text-align: right;
+  font-size: 13px;
+  color: #888;
+  font-style: italic;
+  padding-right: 4px;
+}
+
+.budget-tab__grand-num--currency::before,
+.budget-tab__annual-num--currency::before {
+  content: '$';
+  margin-right: 2px;
+}
+
+.budget-tab__totals-spacer {
+  display: block;
+}

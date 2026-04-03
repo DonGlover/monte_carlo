@@ -6,6 +6,7 @@ import {
   LineChart, Line, XAxis, YAxis, Tooltip, Legend,
   ResponsiveContainer, CartesianGrid,
 } from 'recharts';
+import './TimeSeriesChart.css';
 
 export interface YearSnapshotData {
   year: number;
@@ -46,8 +47,8 @@ export function TimeSeriesChart({ snapshots }: TimeSeriesChartProps) {
   if (data.length === 0) return null;
 
   return (
-    <div style={{ marginBottom: 24 }}>
-      <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Single Trial Path</h3>
+    <div className="time-series-chart">
+      <h3 className="time-series-chart__title">Single Trial Path</h3>
       <ResponsiveContainer width="100%" height={350}>
         <LineChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#eee" />

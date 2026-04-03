@@ -1,0 +1,76 @@
+.tweakable-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: relative;
+}
+.tweakable-field__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #000;
+}
+.tweakable-field__input-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tweakable-field__icon-container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.tweakable-field__icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 2px;
+  line-height: 1;
+  transition: opacity 0.15s;
+  opacity: 0.2;
+  color: #666;
+}
+.tweakable-field__icon-btn--has-note {
+  opacity: 1;
+  color: #4285f4;
+}
+.tweakable-field__tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: #333;
+  color: #fff;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  max-width: 240px;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+.tweakable-field__popover {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 8px;
+  z-index: 200;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  min-width: 220px;
+}
+.tweakable-field__textarea {
+  width: 100%;
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+}

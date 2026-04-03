@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
+import './ResetModal.css';
 
 interface ResetModalProps {
   onClose: () => void;
@@ -44,30 +45,30 @@ export function ResetModal({ onClose }: ResetModalProps) {
   }
 
   return (
-    <div style={overlay} onClick={status !== 'working' ? onClose : undefined}>
-      <div style={dialog} onClick={e => e.stopPropagation()}>
+    <div className="reset-modal__overlay" onClick={status !== 'working' ? onClose : undefined}>
+      <div className="reset-modal__dialog" onClick={e => e.stopPropagation()}>
         {status === 'done' ? (
           <>
-            <h3 style={titleStyle}>Reset Complete</h3>
-            <p style={bodyText}>All data has been cleared. Your backup was saved to:</p>
-            <div style={codePath}>{backupPath}</div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
-              <button style={btnOk} onClick={onClose}>Close</button>
+            <h3 className="reset-modal__title">Reset Complete</h3>
+            <p className="reset-modal__body">All data has been cleared. Your backup was saved to:</p>
+            <div className="reset-modal__code-path">{backupPath}</div>
+            <div className="reset-modal__actions reset-modal__actions--single">
+              <button className="reset-modal__btn reset-modal__btn--ok" onClick={onClose}>Close</button>
             </div>
           </>
         ) : (
           <>
-            <h3 style={titleStyle}>Reset Application</h3>
-            <p style={bodyText}>
+            <h3 className="reset-modal__title">Reset Application</h3>
+            <p className="reset-modal__body">
               This will permanently delete all scenarios, runs, and inputs.
               A backup of the current database will be saved automatically before wiping.
             </p>
-            <p style={{ ...bodyText, fontWeight: 600, marginTop: 12 }}>
-              Type <span style={{ color: '#ea4335', fontFamily: 'monospace' }}>RESET</span> to confirm:
+            <p className="reset-modal__confirm-text">
+              Type <span className="reset-modal__confirm-token">RESET</span> to confirm:
             </p>
             <input
               ref={inputRef}
-              style={confirmInput}
+              className="reset-modal__input"
               value={confirmText}
               onChange={e => setConfirmText(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -76,22 +77,18 @@ export function ResetModal({ onClose }: ResetModalProps) {
               spellCheck={false}
             />
             {status === 'error' && (
-              <div style={errorBox}>{errorMsg}</div>
+              <div className="reset-modal__error">{errorMsg}</div>
             )}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
+            <div className="reset-modal__actions">
               <button
-                style={btnCancel}
+                className="reset-modal__btn reset-modal__btn--cancel"
                 onClick={onClose}
                 disabled={status === 'working'}
               >
                 Cancel
               </button>
               <button
-                style={{
-                  ...btnDanger,
-                  opacity: confirmText !== 'RESET' || status === 'working' ? 0.5 : 1,
-                  cursor: confirmText !== 'RESET' || status === 'working' ? 'not-allowed' : 'pointer',
-                }}
+                className={`reset-modal__btn reset-modal__btn--danger${confirmText !== 'RESET' || status === 'working' ? ' reset-modal__btn--disabled' : ''}`}
                 onClick={handleReset}
                 disabled={confirmText !== 'RESET' || status === 'working'}
               >
@@ -104,99 +101,3 @@ export function ResetModal({ onClose }: ResetModalProps) {
     </div>
   );
 }
-
-const overlay: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0,0,0,0.5)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1100,
-};
-
-const dialog: React.CSSProperties = {
-  background: '#fff',
-  borderRadius: 8,
-  padding: '24px',
-  width: 420,
-  boxShadow: '0 4px 32px rgba(0,0,0,0.25)',
-};
-
-const titleStyle: React.CSSProperties = {
-  margin: '0 0 12px',
-  fontSize: 17,
-  fontWeight: 700,
-  color: '#1a1a2e',
-};
-
-const bodyText: React.CSSProperties = {
-  margin: 0,
-  fontSize: 13,
-  color: '#555',
-  lineHeight: 1.5,
-};
-
-const confirmInput: React.CSSProperties = {
-  display: 'block',
-  width: '100%',
-  marginTop: 8,
-  padding: '8px 12px',
-  fontSize: 14,
-  border: '1px solid #ccc',
-  borderRadius: 4,
-  outline: 'none',
-  boxSizing: 'border-box',
-  fontFamily: 'monospace',
-  letterSpacing: '0.1em',
-};
-
-const errorBox: React.CSSProperties = {
-  marginTop: 10,
-  padding: '8px 12px',
-  background: '#fdecea',
-  borderRadius: 4,
-  color: '#721c24',
-  fontSize: 12,
-};
-
-const codePath: React.CSSProperties = {
-  marginTop: 10,
-  padding: '8px 12px',
-  background: '#f5f5f5',
-  borderRadius: 4,
-  fontSize: 11,
-  fontFamily: 'monospace',
-  wordBreak: 'break-all',
-  color: '#333',
-};
-
-const btnCancel: React.CSSProperties = {
-  padding: '7px 16px',
-  fontSize: 13,
-  border: '1px solid #ccc',
-  borderRadius: 4,
-  background: '#fff',
-  cursor: 'pointer',
-};
-
-const btnOk: React.CSSProperties = {
-  padding: '7px 16px',
-  fontSize: 13,
-  border: 'none',
-  borderRadius: 4,
-  background: '#4285f4',
-  color: '#fff',
-  cursor: 'pointer',
-  fontWeight: 600,
-};
-
-const btnDanger: React.CSSProperties = {
-  padding: '7px 16px',
-  fontSize: 13,
-  border: 'none',
-  borderRadius: 4,
-  background: '#ea4335',
-  color: '#fff',
-  fontWeight: 600,
-};

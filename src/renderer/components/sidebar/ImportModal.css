@@ -1,0 +1,88 @@
+.import-modal__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+}
+
+.import-modal__dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  width: 420px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+}
+
+.import-modal__title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.import-modal__body {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #555;
+  line-height: 1.5;
+}
+
+.import-modal__error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #ea4335;
+}
+
+.import-modal__footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.import-modal__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.import-modal__label-cell {
+  padding: 5px 12px 5px 0;
+  color: #888;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.import-modal__value-cell {
+  padding: 5px 0;
+  color: #222;
+  font-weight: 500;
+}
+
+.import-modal__btn {
+  padding: 7px 16px;
+  font-size: 13px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.import-modal__btn--cancel {
+  border: 1px solid #ccc;
+  background: #fff;
+  color: #555;
+}
+
+.import-modal__btn--secondary {
+  border: 1px solid #ccc;
+  background: #fff;
+  color: #333;
+}
+
+.import-modal__btn--primary {
+  border: none;
+  background: #4285f4;
+  color: #fff;
+  font-weight: 600;
+}

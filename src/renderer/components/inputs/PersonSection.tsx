@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { Person } from '../../types/models';
+import './PersonSection.css';
 
 interface Props {
   person: Person;
@@ -46,17 +46,17 @@ export function PersonSection({ person, slotLabel }: Props) {
   ];
 
   return (
-    <div style={styles.section}>
-      <h3 style={styles.heading}>{slotLabel}</h3>
-      <div style={styles.grid}>
+    <div className="person-section">
+      <h3 className="person-section__heading">{slotLabel}</h3>
+      <div className="person-section__grid">
         {fields.map(f => (
-          <div key={f.key} style={styles.field}>
-            <label style={styles.label}>{f.label}</label>
+          <div key={f.key} className="person-section__field">
+            <label className="person-section__label">{f.label}</label>
             <input
               type={f.type === 'number' ? 'number' : 'text'}
               defaultValue={(person as any)[f.key] ?? ''}
               onBlur={handleBlur(f.key, f.type)}
-              style={{ ...styles.input, width: f.width ?? 100 }}
+              className={`person-section__input person-section__input--w${f.width ?? 100}`}
               placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
               step={f.key.includes('pct') || f.key.includes('rate') ? '0.01' : undefined}
             />
@@ -66,15 +66,3 @@ export function PersonSection({ person, slotLabel }: Props) {
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  section: { marginBottom: 24, padding: '16px', background: '#f8f9fa', borderRadius: 8 },
-  heading: { fontSize: 15, fontWeight: 600, marginBottom: 12, color: '#1a1a2e' },
-  grid: { display: 'flex', flexWrap: 'wrap', gap: '8px 20px' },
-  field: { display: 'flex', flexDirection: 'column', gap: 2 },
-  label: { fontSize: 11, fontWeight: 500, color: '#777' },
-  input: {
-    padding: '5px 8px', fontSize: 13, border: '1px solid #ccc',
-    borderRadius: 4, outline: 'none',
-  },
-};

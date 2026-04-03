@@ -2,6 +2,7 @@ import { useScenario } from '../../context/ScenarioContext';
 import { api } from '../../api';
 import { BudgetCategorySection } from '../budget/BudgetCategory';
 import type { BudgetCategory } from '../../types/models';
+import './BudgetTab.css';
 
 const CATEGORIES: BudgetCategory[] = ['essentials', 'healthcare', 'discretionary', 'giving'];
 const TIER_OPTIONS: Array<{ value: string; label: string }> = [
@@ -34,23 +35,20 @@ export function BudgetTab() {
   const showZeroWarning = activeTierTotal === 0 && anyTierHasValues;
 
   return (
-    <div style={{ padding: 24, maxWidth: 800 }}>
+    <div className="budget-tab">
       {showZeroWarning && (
-        <div style={styles.warningBanner}>
+        <div className="budget-tab__warning-banner">
           ⚠ Active tier "{TIER_OPTIONS.find(t => t.value === activeTier)?.label}" has $0 total.
           The simulation will use $0 base spending.
         </div>
       )}
-      <div style={styles.controls}>
-        <div style={styles.tierGroup}>
-          <span style={styles.controlLabel}>Active Tier:</span>
+      <div className="budget-tab__controls">
+        <div className="budget-tab__tier-group">
+          <span className="budget-tab__control-label">Active Tier:</span>
           {TIER_OPTIONS.map(t => (
             <button
               key={t.value}
-              style={{
-                ...styles.tierBtn,
-                ...(scenario.active_budget_tier === t.value ? styles.tierActive : {}),
-              }}
+              className={`budget-tab__tier-btn${scenario.active_budget_tier === t.value ? ' budget-tab__tier-btn--active' : ''}`}
               onClick={() => setTier(t.value)}
             >
               {t.label}
@@ -69,47 +67,20 @@ export function BudgetTab() {
         />
       ))}
 
-      <div style={styles.grandTotal}>
-        <span style={styles.grandLabel}>Total / Month</span>
-        <span style={styles.grandNum}>{Math.round(grandTotals.targeted).toLocaleString()}</span>
-        <span style={styles.grandNum}>{Math.round(grandTotals.fallback).toLocaleString()}</span>
-        <span style={styles.grandNum}>{Math.round(grandTotals.lean).toLocaleString()}</span>
+      <div className="budget-tab__grand-total">
+        <span className="budget-tab__grand-label">Total / Month</span>
+        <span className="budget-tab__grand-num budget-tab__grand-num--currency">{Math.round(grandTotals.targeted).toLocaleString()}</span>
+        <span className="budget-tab__grand-num budget-tab__grand-num--currency">{Math.round(grandTotals.fallback).toLocaleString()}</span>
+        <span className="budget-tab__grand-num budget-tab__grand-num--currency">{Math.round(grandTotals.lean).toLocaleString()}</span>
+        <span className="budget-tab__totals-spacer" aria-hidden="true"></span>
       </div>
-      <div style={styles.annualTotal}>
-        <span style={styles.annualLabel}>Annual Total</span>
-        <span style={styles.annualNum}>{Math.round(grandTotals.targeted * 12).toLocaleString()}</span>
-        <span style={styles.annualNum}>{Math.round(grandTotals.fallback * 12).toLocaleString()}</span>
-        <span style={styles.annualNum}>{Math.round(grandTotals.lean * 12).toLocaleString()}</span>
+      <div className="budget-tab__annual-total">
+        <span className="budget-tab__annual-label">Annual Total</span>
+        <span className="budget-tab__annual-num budget-tab__annual-num--currency">{Math.round(grandTotals.targeted * 12).toLocaleString()}</span>
+        <span className="budget-tab__annual-num budget-tab__annual-num--currency">{Math.round(grandTotals.fallback * 12).toLocaleString()}</span>
+        <span className="budget-tab__annual-num budget-tab__annual-num--currency">{Math.round(grandTotals.lean * 12).toLocaleString()}</span>
+        <span className="budget-tab__totals-spacer" aria-hidden="true"></span>
       </div>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  warningBanner: {
-    background: '#fff3cd', border: '1px solid #ffc107', borderRadius: 4,
-    padding: '10px 14px', marginBottom: 16, fontSize: 13, color: '#856404',
-  },
-  controls: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  tierGroup: { display: 'flex', alignItems: 'center', gap: 4 },
-  controlLabel: { fontSize: 13, fontWeight: 500, color: '#555', marginRight: 8 },
-  tierBtn: {
-    padding: '5px 14px', fontSize: 12, border: '1px solid #ccc', background: '#fff',
-    cursor: 'pointer', color: '#555',
-  },
-  tierActive: {
-    background: '#4285f4', color: '#fff', borderColor: '#4285f4', fontWeight: 600,
-  },
-  grandTotal: {
-    display: 'flex', gap: 12, padding: '12px 4px', borderTop: '2px solid #333',
-    marginTop: 8, alignItems: 'center',
-  },
-  grandLabel: { flex: 1, fontSize: 14, fontWeight: 700, color: '#333' },
-  grandNum: { width: 90, textAlign: 'right', fontSize: 14, fontWeight: 700, color: '#333' },
-  annualTotal: {
-    display: 'flex', gap: 12, padding: '6px 4px',
-    marginTop: 2, alignItems: 'center',
-  },
-  annualLabel: { flex: 1, fontSize: 12, color: '#888', fontStyle: 'italic' },
-  annualNum: { width: 90, textAlign: 'right', fontSize: 12, color: '#888', fontStyle: 'italic' },
-};

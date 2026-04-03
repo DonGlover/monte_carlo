@@ -3,6 +3,7 @@ import { useScenario } from '../../context/ScenarioContext';
 import { api } from '../../api';
 import type { SimParams, Annotated } from '../../types/models';
 import { TweakableField } from './TweakableField';
+import './QuickInputsPanel.css';
 
 /**
  * Quick Inputs panel on the Results tab (spec 4.2).
@@ -57,7 +58,7 @@ export function QuickInputsPanel() {
         type="number"
         defaultValue={ann.value ?? ''}
         step={step}
-        style={{ ...inputStyle, width }}
+        className={`quick-inputs__input quick-inputs__input--w${width}`}
         onBlur={e => {
           const val = parseFloat(e.target.value);
           if (!isNaN(val) && val !== ann.value) {
@@ -73,7 +74,7 @@ export function QuickInputsPanel() {
     return (
       <select
         defaultValue={ann.value ? 'true' : 'false'}
-        style={{ ...inputStyle, width: 80 }}
+        className="quick-inputs__input quick-inputs__input--w80"
         onChange={e => updateAnnotatedValue(key, e.target.value === 'true')}
       >
         <option value="true">Yes</option>
@@ -89,9 +90,9 @@ export function QuickInputsPanel() {
   ];
 
   return (
-    <div style={styles.panel}>
-      <h3 style={styles.panelTitle}>Quick Inputs</h3>
-      <p style={styles.hint}>Changes apply to the next simulation run. Click ℹ to add a justification note.</p>
+    <div className="quick-inputs">
+      <h3 className="quick-inputs__title">Quick Inputs</h3>
+      <p className="quick-inputs__hint">Changes apply to the next simulation run. Click ℹ to add a justification note.</p>
 
       {/* Market Returns */}
       <Section title="Market Returns">
@@ -205,16 +206,13 @@ export function QuickInputsPanel() {
 
       {/* Budget Scenario */}
       <Section title="Budget Scenario">
-        <div style={styles.tierField}>
-          <span style={styles.tierLabel}>Active Tier</span>
-          <div style={styles.tierBtns}>
+        <div className="quick-inputs__tier-field">
+          <span className="quick-inputs__tier-label">Active Tier</span>
+          <div className="quick-inputs__tier-btns">
             {tierOptions.map(opt => (
               <button
                 key={opt.value}
-                style={{
-                  ...styles.tierBtn,
-                  ...(scenario.active_budget_tier === opt.value ? styles.tierBtnActive : {}),
-                }}
+                className={`quick-inputs__tier-btn${scenario.active_budget_tier === opt.value ? ' quick-inputs__tier-btn--active' : ''}`}
                 onClick={() => saveScenarioField({ active_budget_tier: opt.value })}
               >
                 {opt.label}
@@ -229,85 +227,9 @@ export function QuickInputsPanel() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={sectionHeadingStyle}>{title}</div>
-      <div style={sectionGridStyle}>{children}</div>
+    <div className="quick-inputs__section">
+      <div className="quick-inputs__section-heading">{title}</div>
+      <div className="quick-inputs__section-grid">{children}</div>
     </div>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  padding: '5px 8px',
-  fontSize: 13,
-  border: '1px solid #ccc',
-  borderRadius: 4,
-  outline: 'none',
-};
-
-const sectionHeadingStyle: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: 700,
-  color: '#888',
-  textTransform: 'uppercase',
-  letterSpacing: '0.06em',
-  marginBottom: 8,
-};
-
-const sectionGridStyle: React.CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '10px 20px',
-};
-
-const styles: Record<string, React.CSSProperties> = {
-  panel: {
-    background: '#fafafa',
-    border: '1px solid #e0e0e0',
-    borderRadius: 8,
-    padding: '18px 20px',
-    marginBottom: 24,
-  },
-  panelTitle: {
-    margin: '0 0 4px',
-    fontSize: 15,
-    fontWeight: 600,
-    color: '#1a1a2e',
-  },
-  hint: {
-    margin: '0 0 16px',
-    fontSize: 12,
-    color: '#888',
-  },
-  tierField: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-  },
-  tierLabel: {
-    fontSize: 11,
-    fontWeight: 500,
-    color: '#777',
-    minWidth: 70,
-  },
-  tierBtns: {
-    display: 'flex',
-    gap: 6,
-  },
-  tierBtn: {
-    padding: '5px 14px',
-    fontSize: 12,
-    fontWeight: 500,
-    border: '1px solid #ccc',
-    borderRadius: 14,
-    background: '#fff',
-    cursor: 'pointer',
-    color: '#555',
-    transition: 'all 0.15s',
-  },
-  tierBtnActive: {
-    background: '#4285f4',
-    borderColor: '#4285f4',
-    color: '#fff',
-    fontWeight: 600,
-  },
-};

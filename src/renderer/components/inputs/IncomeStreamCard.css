@@ -1,0 +1,29 @@
+.income-stream-card {
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  margin-bottom: 6px;
+}
+.income-stream-card__top-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.income-stream-card__select { font-size: 12px; padding: 3px 6px; border: 1px solid #ccc; border-radius: 4px; }
+.income-stream-card__delete-btn {
+  margin-left: auto; background: none; border: none; color: #ccc;
+  font-size: 16px; cursor: pointer; padding: 2px 6px;
+}
+.income-stream-card__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  align-items: start;
+}
+.income-stream-card__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.income-stream-card__label { font-size: 11px; font-weight: 700; color: #000; }
+.income-stream-card__input {
+  width: 100%; padding: 5px 8px; font-size: 13px; border: 1px solid #ccc;
+  border-radius: 4px; outline: none;
+}
+.income-stream-card__input--w140 { width: 100%; }
+.income-stream-card__input--w80 { width: 100%; }
+.income-stream-card__input--readonly { background: #f0f0f0; }
+.income-stream-card__checkbox { margin-top: 8px; align-self: flex-start; }

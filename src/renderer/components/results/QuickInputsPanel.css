@@ -1,0 +1,49 @@
+.quick-inputs {
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.quick-inputs__title { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #1a1a2e; }
+.quick-inputs__hint { margin: 0 0 16px; font-size: 12px; color: #888; }
+.quick-inputs__section { margin-bottom: 20px; }
+.quick-inputs__section-heading {
+  font-size: 11px;
+  font-weight: 700;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.quick-inputs__section-grid { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.quick-inputs__input {
+  padding: 5px 8px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  outline: none;
+}
+.quick-inputs__input--w80 { width: 80px; }
+.quick-inputs__input--w90 { width: 90px; }
+.quick-inputs__input--w110 { width: 110px; }
+.quick-inputs__tier-field { display: flex; align-items: center; gap: 12px; }
+.quick-inputs__tier-label { font-size: 11px; font-weight: 700; color: #000; min-width: 70px; }
+.quick-inputs__tier-btns { display: flex; gap: 6px; }
+.quick-inputs__tier-btn {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid #ccc;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  color: #555;
+  transition: all 0.15s;
+}
+.quick-inputs__tier-btn--active {
+  background: #4285f4;
+  border-color: #4285f4;
+  color: #fff;
+  font-weight: 600;
+}

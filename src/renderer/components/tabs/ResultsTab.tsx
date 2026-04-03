@@ -6,6 +6,7 @@ import type { SimulationRun, TrialResult } from '../../types/models';
 import { OutcomeDistributionChart } from '../results/OutcomeDistributionChart';
 import { FailureTimingChart } from '../results/FailureTimingChart';
 import { QuickInputsPanel } from '../results/QuickInputsPanel';
+import './ResultsTab.css';
 
 function formatCurrency(n: number): string {
   return '$' + Math.round(n).toLocaleString();
@@ -15,10 +16,10 @@ function formatPct(n: number): string {
   return (n * 100).toFixed(1) + '%';
 }
 
-function successColor(rate: number): string {
-  if (rate >= 0.95) return '#28a745';
-  if (rate >= 0.85) return '#ffc107';
-  return '#dc3545';
+function successClass(rate: number): string {
+  if (rate >= 0.95) return 'results-tab__text--good';
+  if (rate >= 0.85) return 'results-tab__text--warn';
+  return 'results-tab__text--bad';
 }
 
 export function ResultsTab() {
@@ -81,29 +82,26 @@ export function ResultsTab() {
   };
 
   return (
-    <div style={styles.container}>
-      <h2 style={styles.title}>Results</h2>
+    <div className="results-tab">
+      <h2 className="results-tab__title">Results</h2>
 
       <QuickInputsPanel />
 
       {runs.length === 0 ? (
-        <p style={styles.emptyText}>No simulation runs yet. Go to the Run tab to execute a simulation.</p>
+        <p className="results-tab__empty-text">No simulation runs yet. Go to the Run tab to execute a simulation.</p>
       ) : (
         <>
           {/* Latest run summary */}
           {selectedRun && (
-            <div style={styles.summaryCard}>
-              <div style={styles.summaryHeader}>
-                <span style={styles.summaryLabel}>Success Rate</span>
-                <span style={{
-                  ...styles.summaryRate,
-                  color: successColor(selectedRun.success_rate),
-                }}>
+            <div className="results-tab__summary-card">
+              <div className="results-tab__summary-header">
+                <span className="results-tab__summary-label">Success Rate</span>
+                <span className={`results-tab__summary-rate ${successClass(selectedRun.success_rate)}`}>
                   {formatPct(selectedRun.success_rate)}
                 </span>
               </div>
 
-              <div style={styles.statsGrid}>
+              <div className="results-tab__stats-grid">
                 <StatRow label="Median Balance" value={formatCurrency(selectedRun.median_balance)} />
                 <StatRow label="Mean Balance" value={formatCurrency(selectedRun.mean_balance)} />
                 <StatRow label="10th Percentile" value={formatCurrency(selectedRun.p10_balance)} />
@@ -140,18 +138,18 @@ export function ResultsTab() {
           {/* Side-by-side comparison table */}
           {hasBothEngines && (
             <>
-              <h3 style={styles.sectionTitle}>Engine Comparison (Latest Runs)</h3>
-              <div style={styles.tableWrapper}>
-                <table style={styles.table}>
+              <h3 className="results-tab__section-title">Engine Comparison (Latest Runs)</h3>
+              <div className="results-tab__table-wrapper">
+                <table className="results-tab__table">
                   <thead>
                     <tr>
-                      <th style={styles.th}>Metric</th>
-                      <th style={styles.th}>Parametric</th>
-                      <th style={styles.th}>Historical</th>
+                      <th className="results-tab__th">Metric</th>
+                      <th className="results-tab__th">Parametric</th>
+                      <th className="results-tab__th">Historical</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <ComparisonRow label="Success Rate" a={formatPct(latestParametric!.success_rate)} b={formatPct(latestHistorical!.success_rate)} colorA={successColor(latestParametric!.success_rate)} colorB={successColor(latestHistorical!.success_rate)} />
+                    <ComparisonRow label="Success Rate" a={formatPct(latestParametric!.success_rate)} b={formatPct(latestHistorical!.success_rate)} classA={successClass(latestParametric!.success_rate)} classB={successClass(latestHistorical!.success_rate)} />
                     <ComparisonRow label="Median Balance" a={formatCurrency(latestParametric!.median_balance)} b={formatCurrency(latestHistorical!.median_balance)} />
                     <ComparisonRow label="Mean Balance" a={formatCurrency(latestParametric!.mean_balance)} b={formatCurrency(latestHistorical!.mean_balance)} />
                     <ComparisonRow label="10th Percentile" a={formatCurrency(latestParametric!.p10_balance)} b={formatCurrency(latestHistorical!.p10_balance)} />
@@ -164,44 +162,41 @@ export function ResultsTab() {
           )}
 
           {/* Run history table */}
-          <h3 style={styles.sectionTitle}>Run History</h3>
-          <div style={styles.tableWrapper}>
-            <table style={styles.table}>
+          <h3 className="results-tab__section-title">Run History</h3>
+          <div className="results-tab__table-wrapper">
+            <table className="results-tab__table">
               <thead>
                 <tr>
-                  <th style={styles.th}>Run</th>
-                  <th style={styles.th}>Date</th>
-                  <th style={styles.th}>Engine</th>
-                  <th style={styles.th}>Trials</th>
-                  <th style={styles.th}>Success</th>
-                  <th style={styles.th}>Median</th>
-                  <th style={styles.th}>Note</th>
-                  <th style={styles.th}></th>
+                  <th className="results-tab__th">Run</th>
+                  <th className="results-tab__th">Date</th>
+                  <th className="results-tab__th">Engine</th>
+                  <th className="results-tab__th">Trials</th>
+                  <th className="results-tab__th">Success</th>
+                  <th className="results-tab__th">Median</th>
+                  <th className="results-tab__th">Note</th>
+                  <th className="results-tab__th"></th>
                 </tr>
               </thead>
               <tbody>
                 {runs.map(run => (
                   <tr
                     key={run.id}
-                    style={{
-                      ...styles.tr,
-                      ...(selectedRun?.id === run.id ? styles.trSelected : {}),
-                    }}
+                    className={`results-tab__tr${selectedRun?.id === run.id ? ' results-tab__tr--selected' : ''}`}
                     onClick={() => setSelectedRun(run)}
                   >
-                    <td style={styles.td}>#{run.id}</td>
-                    <td style={styles.td}>{new Date(run.ran_at).toLocaleString()}</td>
-                    <td style={styles.td}>{run.engine}</td>
-                    <td style={styles.tdRight}>{run.trial_count.toLocaleString()}</td>
-                    <td style={{ ...styles.tdRight, color: successColor(run.success_rate), fontWeight: 600 }}>
+                    <td className="results-tab__td">#{run.id}</td>
+                    <td className="results-tab__td">{new Date(run.ran_at).toLocaleString()}</td>
+                    <td className="results-tab__td">{run.engine}</td>
+                    <td className="results-tab__td-right">{run.trial_count.toLocaleString()}</td>
+                    <td className={`results-tab__td-right results-tab__td-right--strong ${successClass(run.success_rate)}`}>
                       {formatPct(run.success_rate)}
                     </td>
-                    <td style={styles.tdRight}>{formatCurrency(run.median_balance)}</td>
-                    <td style={styles.td}>{run.note ?? ''}</td>
-                    <td style={styles.td}>
+                    <td className="results-tab__td-right">{formatCurrency(run.median_balance)}</td>
+                    <td className="results-tab__td">{run.note ?? ''}</td>
+                    <td className="results-tab__td">
                       <button
                         title="Delete run"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#b00', padding: 0 }}
+                        className="results-tab__delete-btn"
                         onClick={e => { e.stopPropagation(); handleDeleteRun(run.id); }}
                       >
                         <FaTrash size={14} />
@@ -220,114 +215,19 @@ export function ResultsTab() {
 
 function StatRow({ label, value }: { label: string; value: string }) {
   return (
-    <div style={styles.statRow}>
-      <span style={styles.statLabel}>{label}</span>
-      <span style={styles.statValue}>{value}</span>
+    <div className="results-tab__stat-row">
+      <span className="results-tab__stat-label">{label}</span>
+      <span className="results-tab__stat-value">{value}</span>
     </div>
   );
 }
 
-function ComparisonRow({ label, a, b, colorA, colorB }: { label: string; a: string; b: string; colorA?: string; colorB?: string }) {
+function ComparisonRow({ label, a, b, classA, classB }: { label: string; a: string; b: string; classA?: string; classB?: string }) {
   return (
     <tr>
-      <td style={styles.td}>{label}</td>
-      <td style={{ ...styles.tdRight, color: colorA, fontWeight: colorA ? 600 : undefined }}>{a}</td>
-      <td style={{ ...styles.tdRight, color: colorB, fontWeight: colorB ? 600 : undefined }}>{b}</td>
+      <td className="results-tab__td">{label}</td>
+      <td className={`results-tab__td-right${classA ? ` results-tab__td-right--strong ${classA}` : ''}`}>{a}</td>
+      <td className={`results-tab__td-right${classB ? ` results-tab__td-right--strong ${classB}` : ''}`}>{b}</td>
     </tr>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    padding: 24,
-  },
-  title: {
-    margin: '0 0 16px',
-    fontSize: 20,
-    fontWeight: 600,
-  },
-  emptyText: {
-    color: '#999',
-    fontSize: 14,
-  },
-  summaryCard: {
-    background: '#fafafa',
-    border: '1px solid #e0e0e0',
-    borderRadius: 8,
-    padding: 20,
-    marginBottom: 24,
-  },
-  summaryHeader: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: 12,
-    marginBottom: 16,
-  },
-  summaryLabel: {
-    fontSize: 14,
-    color: '#666',
-  },
-  summaryRate: {
-    fontSize: 32,
-    fontWeight: 700,
-  },
-  statsGrid: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '8px 24px',
-  },
-  statRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    padding: '4px 0',
-    borderBottom: '1px solid #eee',
-  },
-  statLabel: {
-    fontSize: 13,
-    color: '#666',
-  },
-  statValue: {
-    fontSize: 13,
-    fontWeight: 600,
-    fontVariantNumeric: 'tabular-nums',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 600,
-    marginBottom: 8,
-  },
-  tableWrapper: {
-    overflowX: 'auto',
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: 13,
-  },
-  th: {
-    textAlign: 'left',
-    padding: '8px 12px',
-    borderBottom: '2px solid #e0e0e0',
-    color: '#666',
-    fontWeight: 600,
-    fontSize: 12,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.5,
-  },
-  tr: {
-    cursor: 'pointer',
-  },
-  trSelected: {
-    background: '#e8f0fe',
-  },
-  td: {
-    padding: '8px 12px',
-    borderBottom: '1px solid #eee',
-  },
-  tdRight: {
-    padding: '8px 12px',
-    borderBottom: '1px solid #eee',
-    textAlign: 'right',
-    fontVariantNumeric: 'tabular-nums',
-  },
-};

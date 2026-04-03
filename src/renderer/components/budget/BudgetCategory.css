@@ -1,0 +1,22 @@
+.budget-category__section { margin-bottom: 24px; }
+.budget-category__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.budget-category__title { font-size: 14px; font-weight: 600; color: #444; margin: 0; }
+.budget-category__add-btn {
+  font-size: 12px; padding: 4px 12px; border: 1px solid #4285f4; border-radius: 4px;
+  background: #fff; color: #4285f4; cursor: pointer; font-weight: 500;
+}
+.budget-category__empty { font-size: 13px; color: #aaa; padding: 8px 0; }
+.budget-category__table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.budget-category__col--amount { width: 112px; }
+.budget-category__col--action { width: 30px; }
+.budget-category__th { text-align: left; font-size: 11px; font-weight: 600; color: #888; padding: 4px; border-bottom: 1px solid #e0e0e0; }
+.budget-category__th--num { text-align: right; }
+.budget-category__th--action { width: 30px; }
+.budget-category__subtotal-row { border-top: 1px solid #ddd; }
+.budget-category__subtotal-label { padding: 8px 4px; font-size: 14px; font-weight: 600; color: #555; }
+.budget-category__subtotal-num { padding: 8px 4px; font-size: 14px; font-weight: 600; color: #333; text-align: right; }
+.budget-category__subtotal-num--currency::before {
+  content: '$';
+  margin-right: 2px;
+  color: #666;
+}

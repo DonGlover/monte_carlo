@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { Account, AccountType } from '../../types/models';
+import './AccountCard.css';
 
 const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: '401k', label: '401(k)' },
@@ -35,43 +36,43 @@ export function AccountCard({ account }: Props) {
   }
 
   return (
-    <div style={styles.card}>
-      <div style={styles.topRow}>
-        <span style={styles.typeBadge}>
+    <div className="account-card">
+      <div className="account-card__top-row">
+        <span className="account-card__type-badge">
           {ACCOUNT_TYPES.find(t => t.value === account.account_type)?.label ?? account.account_type}
         </span>
         <select
           value={account.account_type}
           onChange={e => save('account_type', e.target.value)}
-          style={styles.select}
+          className="account-card__select"
         >
           {ACCOUNT_TYPES.map(t => (
             <option key={t.value} value={t.value}>{t.label}</option>
           ))}
         </select>
-        <button style={styles.deleteBtn} onClick={handleDelete} title="Delete account">✕</button>
+        <button className="account-card__delete-btn" onClick={handleDelete} title="Delete account">✕</button>
       </div>
-      <div style={styles.fields}>
-        <div style={styles.field}>
-          <label style={styles.label}>Label</label>
+      <div className="account-card__fields">
+        <div className="account-card__field">
+          <label className="account-card__label">Label</label>
           <input
             type="text"
             defaultValue={account.label ?? ''}
             onBlur={e => { if (e.target.value !== (account.label ?? '')) save('label', e.target.value || null); }}
-            style={{ ...styles.input, width: 140 }}
+            className="account-card__input account-card__input--w140"
           />
         </div>
-        <div style={styles.field}>
-          <label style={styles.label}>Balance</label>
-          <input type="number" defaultValue={account.balance} onBlur={numBlur('balance')} style={styles.input} step="100" />
+        <div className="account-card__field">
+          <label className="account-card__label">Balance</label>
+          <input type="number" defaultValue={account.balance} onBlur={numBlur('balance')} className="account-card__input" step="100" />
         </div>
-        <div style={styles.field}>
-          <label style={styles.label}>Equity Alloc %</label>
+        <div className="account-card__field">
+          <label className="account-card__label">Equity Alloc %</label>
           <input
             type="number"
             defaultValue={account.equity_alloc_pct ?? ''}
             onBlur={numBlur('equity_alloc_pct')}
-            style={{ ...styles.input, width: 80 }}
+            className="account-card__input account-card__input--w80"
             placeholder="default"
             step="0.01"
             min="0"
@@ -79,36 +80,12 @@ export function AccountCard({ account }: Props) {
           />
         </div>
         {account.account_type === 'taxable' && (
-          <div style={styles.field}>
-            <label style={styles.label}>Cost Basis</label>
-            <input type="number" defaultValue={account.cost_basis ?? ''} onBlur={numBlur('cost_basis')} style={styles.input} step="100" />
+          <div className="account-card__field">
+            <label className="account-card__label">Cost Basis</label>
+            <input type="number" defaultValue={account.cost_basis ?? ''} onBlur={numBlur('cost_basis')} className="account-card__input" step="100" />
           </div>
         )}
       </div>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  card: {
-    padding: '10px 12px', border: '1px solid #ddd', borderRadius: 8,
-    background: '#fff', marginBottom: 6,
-  },
-  topRow: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 },
-  typeBadge: {
-    fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 4,
-    background: '#e8f0fe', color: '#4285f4', display: 'none',
-  },
-  select: { fontSize: 12, padding: '3px 6px', border: '1px solid #ccc', borderRadius: 4 },
-  deleteBtn: {
-    marginLeft: 'auto', background: 'none', border: 'none', color: '#ccc',
-    fontSize: 16, cursor: 'pointer', padding: '2px 6px',
-  },
-  fields: { display: 'flex', flexWrap: 'wrap', gap: '6px 16px' },
-  field: { display: 'flex', flexDirection: 'column', gap: 2 },
-  label: { fontSize: 11, fontWeight: 500, color: '#777' },
-  input: {
-    width: 110, padding: '5px 8px', fontSize: 13, border: '1px solid #ccc',
-    borderRadius: 4, outline: 'none',
-  },
-};

@@ -7,6 +7,7 @@ import {
   ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import type { TrialResult } from '../../types/models';
+import './FailureTimingChart.css';
 
 interface FailureTimingChartProps {
   trials: TrialResult[];
@@ -44,8 +45,8 @@ export function FailureTimingChart({ trials, currentYear, primaryBirthYear }: Fa
   if (data.length === 0) return null;
 
   return (
-    <div style={{ marginBottom: 24 }}>
-      <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Failure Timing (by Age)</h3>
+    <div className="failure-timing-chart">
+      <h3 className="failure-timing-chart__title">Failure Timing (by Age)</h3>
       <ResponsiveContainer width="100%" height={250}>
         <BarChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#eee" />

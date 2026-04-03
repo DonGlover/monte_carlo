@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import './TweakableField.css';
 
 interface TweakableFieldProps {
   note: string | null;
@@ -50,18 +51,14 @@ export function TweakableField({ note, onNoteChange, label, children }: Tweakabl
   }, [popoverOpen]);
 
   return (
-    <div style={styles.wrapper}>
-      <span style={styles.labelText}>{label}</span>
-      <div style={styles.inputRow}>
+    <div className="tweakable-field">
+      <span className="tweakable-field__label">{label}</span>
+      <div className="tweakable-field__input-row">
         {children}
         {/* Info icon */}
-        <div style={styles.iconContainer}>
+        <div className="tweakable-field__icon-container">
           <button
-            style={{
-              ...styles.iconBtn,
-              opacity: hasNote ? 1 : 0.2,
-              color: hasNote ? '#4285f4' : '#666',
-            }}
+            className={`tweakable-field__icon-btn${hasNote ? ' tweakable-field__icon-btn--has-note' : ''}`}
             onClick={openPopover}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
@@ -73,19 +70,19 @@ export function TweakableField({ note, onNoteChange, label, children }: Tweakabl
 
           {/* Hover tooltip (when note exists and popover closed) */}
           {hasNote && hovered && !popoverOpen && (
-            <div style={styles.tooltip}>{note}</div>
+            <div className="tweakable-field__tooltip">{note}</div>
           )}
 
           {/* Inline edit popover */}
           {popoverOpen && (
-            <div style={styles.popover}>
+            <div className="tweakable-field__popover">
               <textarea
                 ref={textareaRef}
                 value={draft}
                 onChange={e => setDraft(e.target.value)}
                 onBlur={closeAndSave}
                 onKeyDown={handleKeyDown}
-                style={styles.textarea}
+                className="tweakable-field__textarea"
                 placeholder="Add a justification note…"
                 rows={3}
               />
@@ -96,76 +93,3 @@ export function TweakableField({ note, onNoteChange, label, children }: Tweakabl
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 2,
-    position: 'relative',
-  },
-  labelText: {
-    fontSize: 11,
-    fontWeight: 500,
-    color: '#777',
-  },
-  inputRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 4,
-  },
-  iconContainer: {
-    position: 'relative',
-    display: 'inline-flex',
-    alignItems: 'center',
-  },
-  iconBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 14,
-    padding: '0 2px',
-    lineHeight: 1,
-    transition: 'opacity 0.15s',
-  },
-  tooltip: {
-    position: 'absolute',
-    left: '50%',
-    bottom: 'calc(100% + 6px)',
-    transform: 'translateX(-50%)',
-    background: '#333',
-    color: '#fff',
-    fontSize: 12,
-    padding: '6px 10px',
-    borderRadius: 4,
-    whiteSpace: 'pre-wrap',
-    maxWidth: 240,
-    zIndex: 100,
-    boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-    pointerEvents: 'none',
-  },
-  popover: {
-    position: 'absolute',
-    left: '50%',
-    bottom: 'calc(100% + 6px)',
-    transform: 'translateX(-50%)',
-    background: '#fff',
-    border: '1px solid #ccc',
-    borderRadius: 6,
-    padding: 8,
-    zIndex: 200,
-    boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
-    minWidth: 220,
-  },
-  textarea: {
-    width: '100%',
-    fontSize: 12,
-    padding: '6px 8px',
-    border: '1px solid #ccc',
-    borderRadius: 4,
-    resize: 'vertical',
-    outline: 'none',
-    fontFamily: 'inherit',
-    boxSizing: 'border-box' as const,
-  },
-};

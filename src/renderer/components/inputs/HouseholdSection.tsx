@@ -1,6 +1,7 @@
 import { useScenario } from '../../context/ScenarioContext';
 import { api } from '../../api';
 import type { Scenario } from '../../types/models';
+import './HouseholdSection.css';
 
 export function HouseholdSection() {
   const { state, selectScenario } = useScenario();
@@ -43,18 +44,15 @@ export function HouseholdSection() {
   }
 
   return (
-    <div style={styles.section}>
-      <h3 style={styles.heading}>Household</h3>
-      <div style={styles.row}>
-        <label style={styles.label}>Type</label>
-        <div style={styles.toggleGroup}>
+    <div className="household-section">
+      <h3 className="household-section__heading">Household</h3>
+      <div className="household-section__row">
+        <label className="household-section__label">Type</label>
+        <div className="household-section__toggle-group">
           {(['Single', 'Couple'] as const).map(t => (
             <button
               key={t}
-              style={{
-                ...styles.toggleBtn,
-                ...(scenario.household_type === t ? styles.toggleActive : {}),
-              }}
+              className={`household-section__toggle-btn${scenario.household_type === t ? ' household-section__toggle-btn--active' : ''}`}
               onClick={() => handleHouseholdChange(t)}
             >
               {t}
@@ -62,34 +60,15 @@ export function HouseholdSection() {
           ))}
         </div>
       </div>
-      <div style={styles.row}>
-        <label style={styles.label}>Current Year</label>
+      <div className="household-section__row">
+        <label className="household-section__label">Current Year</label>
         <input
           type="number"
           defaultValue={scenario.current_year}
           onBlur={handleYearChange}
-          style={styles.input}
+          className="household-section__input"
         />
       </div>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  section: { marginBottom: 24 },
-  heading: { fontSize: 16, fontWeight: 600, marginBottom: 12, color: '#1a1a2e' },
-  row: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 },
-  label: { width: 120, fontSize: 13, fontWeight: 500, color: '#555' },
-  input: {
-    width: 100, padding: '6px 8px', fontSize: 13, border: '1px solid #ccc',
-    borderRadius: 4, outline: 'none',
-  },
-  toggleGroup: { display: 'flex', gap: 0 },
-  toggleBtn: {
-    padding: '6px 16px', fontSize: 13, border: '1px solid #ccc', background: '#fff',
-    cursor: 'pointer', color: '#555',
-  },
-  toggleActive: {
-    background: '#4285f4', color: '#fff', borderColor: '#4285f4', fontWeight: 600,
-  },
-};

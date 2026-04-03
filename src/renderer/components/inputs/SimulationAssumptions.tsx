@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { SimParams, Scenario } from '../../types/models';
+import './SimulationAssumptions.css';
 
 export function SimulationAssumptions() {
   const { state, selectScenario } = useScenario();
@@ -117,28 +118,28 @@ export function SimulationAssumptions() {
   ];
 
   return (
-    <div style={styles.section}>
-      <h3 style={styles.heading}>Simulation Assumptions</h3>
-      <div style={styles.row}>
-        <label style={styles.label}>Tax Engine</label>
+    <div className="sim-assumptions">
+      <h3 className="sim-assumptions__heading">Simulation Assumptions</h3>
+      <div className="sim-assumptions__row">
+        <label className="sim-assumptions__label">Tax Engine</label>
         <select
           value={scenario.tax_engine_id}
           onChange={async e => {
             await api.scenarioUpdate(scenario!.id, { tax_engine_id: e.target.value });
             if (state.activeScenarioId) await selectScenario(state.activeScenarioId);
           }}
-          style={styles.selectInput}
+          className="sim-assumptions__select-input"
         >
           <option value="flat_rate">Flat Rate</option>
         </select>
       </div>
       {sections.map(sec => (
-        <div key={sec.title} style={{ marginBottom: 16 }}>
-          <div style={styles.subHeading}>{sec.title}</div>
-          <div style={styles.grid}>
+        <div key={sec.title} className="sim-assumptions__section">
+          <div className="sim-assumptions__sub-heading">{sec.title}</div>
+          <div className="sim-assumptions__grid">
             {sec.fields.map(f => (
-              <div key={f.key} style={styles.field}>
-                <label style={styles.fieldLabel}>{f.label}</label>
+              <div key={f.key} className="sim-assumptions__field">
+                <label className="sim-assumptions__field-label">{f.label}</label>
                 <input
                   type={f.key === 'withdrawal_order' || f.key === 'inflation_source_historical' ? 'text' : 'number'}
                   defaultValue={(getVal(f.key) as string | number) ?? ''}
@@ -147,7 +148,7 @@ export function SimulationAssumptions() {
                       ? strBlur(f.key)
                       : numBlur(f.key, f.annotated)
                   }
-                  style={{ ...styles.input, width: f.width ?? 90 }}
+                  className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
                   step={f.step}
                 />
               </div>
@@ -158,19 +159,3 @@ export function SimulationAssumptions() {
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  section: { marginBottom: 24 },
-  heading: { fontSize: 16, fontWeight: 600, marginBottom: 12, color: '#1a1a2e' },
-  subHeading: { fontSize: 12, fontWeight: 600, color: '#888', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 },
-  row: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 },
-  label: { width: 120, fontSize: 13, fontWeight: 500, color: '#555' },
-  selectInput: { fontSize: 13, padding: '5px 8px', border: '1px solid #ccc', borderRadius: 4 },
-  grid: { display: 'flex', flexWrap: 'wrap', gap: '6px 20px' },
-  field: { display: 'flex', flexDirection: 'column', gap: 2 },
-  fieldLabel: { fontSize: 11, fontWeight: 500, color: '#777' },
-  input: {
-    padding: '5px 8px', fontSize: 13, border: '1px solid #ccc',
-    borderRadius: 4, outline: 'none',
-  },
-};

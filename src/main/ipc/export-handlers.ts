@@ -141,7 +141,7 @@ function generateReportHtml(
     comparisonBlock = `
     <h2>Engine Comparison</h2>
     <table>
-      <thead><tr><th class="th">Metric</th><th class="th" style="text-align:right">Parametric</th><th class="th" style="text-align:right">Historical</th></tr></thead>
+      <thead><tr><th class="th">Metric</th><th class="th th-right">Parametric</th><th class="th th-right">Historical</th></tr></thead>
       <tbody>${cRows}</tbody>
     </table>`;
   }
@@ -153,7 +153,7 @@ function generateReportHtml(
       ${bins.map(b => `
         <div class="bin-row">
           <div class="bin-lbl">${escHtml(b.label)}</div>
-          <div class="bin-track"><div class="bin-bar" style="width:${Math.max(b.barPct, 1)}%"></div></div>
+          <progress class="bin-track" max="100" value="${Math.max(b.barPct, 1)}"></progress>
           <div class="bin-cnt">${b.count}</div>
         </div>`).join('')}
     </div>` : '';
@@ -192,13 +192,16 @@ table { width: 100%; border-collapse: collapse; }
 .sl { padding: 5px 12px 5px 0; color: #555; width: 55%; border-bottom: 1px solid #f0f0f0; }
 .sv { padding: 5px 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #f0f0f0; }
 .th { padding: 6px 0; color: #666; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #e0e0e0; font-weight: 600; }
+.th-right { text-align: right; }
 .cl { padding: 5px 12px 5px 0; color: #555; border-bottom: 1px solid #f0f0f0; }
 .cv { padding: 5px 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #f0f0f0; }
 .hist { margin-top: 4px; }
 .bin-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
 .bin-lbl { width: 74px; font-size: 10px; color: #666; text-align: right; white-space: nowrap; flex-shrink: 0; }
-.bin-track { flex: 1; height: 13px; background: #f0f0f0; border-radius: 2px; overflow: hidden; }
-.bin-bar { height: 100%; background: #4285f4; border-radius: 2px; }
+.bin-track { flex: 1; height: 13px; background: #f0f0f0; border-radius: 2px; overflow: hidden; appearance: none; -webkit-appearance: none; }
+.bin-track::-webkit-progress-bar { background: #f0f0f0; border-radius: 2px; }
+.bin-track::-webkit-progress-value { background: #4285f4; border-radius: 2px; }
+.bin-track::-moz-progress-bar { background: #4285f4; border-radius: 2px; }
 .bin-cnt { width: 30px; font-size: 10px; color: #666; text-align: right; flex-shrink: 0; }
 .footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #e0e0e0; color: #aaa; font-size: 10px; }
 </style></head><body>

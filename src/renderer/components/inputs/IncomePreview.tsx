@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useScenario } from '../../context/ScenarioContext';
 import type { SimParams } from '../../types/models';
+import './IncomePreview.css';
 
 function fmtK(n: number): string {
   if (n < 1) return '—';
@@ -77,30 +78,30 @@ export function IncomePreview() {
   if (!scenario || rows.length === 0) return null;
 
   return (
-    <div style={styles.container}>
-      <h4 style={styles.title}>
+    <div className="income-preview">
+      <h4 className="income-preview__title">
         Projected Guaranteed Income
-        <span style={styles.subtitle}> — nominal, pre-tax, with COLA</span>
+        <span className="income-preview__subtitle"> — nominal, pre-tax, with COLA</span>
       </h4>
-      <div style={styles.tableWrap}>
-        <table style={styles.table}>
+      <div className="income-preview__table-wrap">
+        <table className="income-preview__table">
           <thead>
             <tr>
-              <th style={styles.th}>Year</th>
-              {hasSS && <th style={styles.th}>Social Security</th>}
-              {hasPension && <th style={styles.th}>Pension / Annuity</th>}
-              {hasOther && <th style={styles.th}>Other</th>}
-              <th style={{ ...styles.th, fontWeight: 700 }}>Total / yr</th>
+              <th className="income-preview__th">Year</th>
+              {hasSS && <th className="income-preview__th">Social Security</th>}
+              {hasPension && <th className="income-preview__th">Pension / Annuity</th>}
+              {hasOther && <th className="income-preview__th">Other</th>}
+              <th className="income-preview__th income-preview__th--strong">Total / yr</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.year} style={{ background: i % 2 === 0 ? '#fff' : '#f9f9f9' }}>
-                <td style={styles.td}>{r.year}</td>
-                {hasSS && <td style={styles.td}>{fmtK(r.ssTotal)}</td>}
-                {hasPension && <td style={styles.td}>{fmtK(r.pensionTotal)}</td>}
-                {hasOther && <td style={styles.td}>{fmtK(r.otherTotal)}</td>}
-                <td style={{ ...styles.td, fontWeight: 600 }}>{fmtK(r.total)}</td>
+              <tr key={r.year} className={i % 2 === 0 ? 'income-preview__row' : 'income-preview__row income-preview__row--alt'}>
+                <td className="income-preview__td">{r.year}</td>
+                {hasSS && <td className="income-preview__td">{fmtK(r.ssTotal)}</td>}
+                {hasPension && <td className="income-preview__td">{fmtK(r.pensionTotal)}</td>}
+                {hasOther && <td className="income-preview__td">{fmtK(r.otherTotal)}</td>}
+                <td className="income-preview__td income-preview__td--strong">{fmtK(r.total)}</td>
               </tr>
             ))}
           </tbody>
@@ -117,50 +118,3 @@ interface Row {
   otherTotal: number;
   total: number;
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    marginTop: 24,
-    marginBottom: 8,
-    padding: '16px 0 0',
-    borderTop: '1px solid #e0e0e0',
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: 600,
-    color: '#333',
-    margin: '0 0 10px',
-  },
-  subtitle: {
-    fontWeight: 400,
-    fontSize: 12,
-    color: '#888',
-  },
-  tableWrap: {
-    maxHeight: 220,
-    overflowY: 'auto',
-    border: '1px solid #e8e8e8',
-    borderRadius: 6,
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: 13,
-  },
-  th: {
-    padding: '7px 12px',
-    textAlign: 'left',
-    fontWeight: 600,
-    fontSize: 12,
-    color: '#555',
-    background: '#f5f5f5',
-    borderBottom: '1px solid #e0e0e0',
-    position: 'sticky' as const,
-    top: 0,
-  },
-  td: {
-    padding: '5px 12px',
-    color: '#333',
-    borderBottom: '1px solid #f0f0f0',
-  },
-};

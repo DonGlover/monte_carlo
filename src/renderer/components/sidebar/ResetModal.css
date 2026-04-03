@@ -1,0 +1,122 @@
+.reset-modal__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+}
+
+.reset-modal__dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  width: 420px;
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.25);
+}
+
+.reset-modal__title {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.reset-modal__body {
+  margin: 0;
+  font-size: 13px;
+  color: #555;
+  line-height: 1.5;
+}
+
+.reset-modal__confirm-text {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #555;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.reset-modal__confirm-token {
+  color: #ea4335;
+  font-family: monospace;
+}
+
+.reset-modal__input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  outline: none;
+  box-sizing: border-box;
+  font-family: monospace;
+  letter-spacing: 0.1em;
+}
+
+.reset-modal__error {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #fdecea;
+  border-radius: 4px;
+  color: #721c24;
+  font-size: 12px;
+}
+
+.reset-modal__code-path {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #f5f5f5;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: monospace;
+  word-break: break-all;
+  color: #333;
+}
+
+.reset-modal__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.reset-modal__actions--single {
+  margin-top: 20px;
+}
+
+.reset-modal__btn {
+  padding: 7px 16px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+
+.reset-modal__btn--cancel {
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+}
+
+.reset-modal__btn--ok {
+  border: none;
+  background: #4285f4;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.reset-modal__btn--danger {
+  border: none;
+  background: #ea4335;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-modal__btn--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
