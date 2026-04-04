@@ -9,8 +9,9 @@ import {
 import { getDistributionPeriod } from '../src/main/simulation/rmd-table';
 import { accountRmd, grossUpTaxDeferred, executeWithdrawals } from '../src/main/simulation/withdrawals';
 import { applyReturns, updateCashReserve, totalPortfolioBalance } from '../src/main/simulation/portfolio';
+import { applyContributions } from '../src/main/simulation/contributions';
 import { FlatRateTaxEngine } from '../src/main/simulation/tax-engine/flat-rate';
-import type { AccountState } from '../src/main/simulation/types';
+import type { AccountState, PersonInput } from '../src/main/simulation/types';
 
 // ── 12.1 Inflation Index ────────────────────────────────────────────────
 
@@ -347,6 +348,43 @@ describe('applyReturns', () => {
     );
     // Post-retirement with 40% override: return = 0.40*0.10 + 0.60*0.04 = 0.064
     expect(updated[0].balance).toBeCloseTo(106400, 0);
+  });
+});
+
+// ── 12.15 Pre-Retirement Contributions ─────────────────────────────────
+
+describe('applyContributions', () => {
+  it('should apply employer match rate to capped employee deferral', () => {
+    const person: PersonInput = {
+      id: 1,
+      slot: 1,
+      birthDate: '1960-01-01',
+      retirementYear: 2030,
+      planThroughYear: 2050,
+      grossSalary: 100000,
+      annualRaisePct: 0,
+      glidePathYear: null,
+      glidePathAmount: null,
+      contrib401kPct: 0.05,
+      contribEmployerMatchPct: 0.5,
+      contribEmployerMatchCap: 0.04,
+      contribIra: 0,
+      contribRothIra: 0,
+      contribTaxable: 0,
+      autoEscalationRate: 0,
+      contribTargetAccountId: null,
+    };
+
+    const accounts: AccountState[] = [
+      { id: 1, personId: 1, accountType: '401k', balance: 0, costBasis: 0, equityAllocPct: null, sortOrder: 0 },
+    ];
+
+    const updated = applyContributions(person, accounts, 2026, 2026);
+
+    // employee = 100000 * 5% = 5000
+    // employer = MIN(5000, 100000 * 4%) * 50% = 2000
+    // total contribution to 401k = 7000
+    expect(updated[0].balance).toBeCloseTo(7000, 6);
   });
 });
 

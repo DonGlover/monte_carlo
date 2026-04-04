@@ -5,6 +5,8 @@
   "main": ".vite/build/main.js",
   "scripts": {
     "test": "vitest run",
+    "audit": "vitest run tests/audit-deterministic.test.ts tests/phase3-formulas.test.ts tests/phase4-historical.test.ts",
+    "audit:report": "vitest run -c vitest.audit.config.ts",
     "test:watch": "vitest",
     "start": "electron-forge start",
     "package": "electron-forge package",

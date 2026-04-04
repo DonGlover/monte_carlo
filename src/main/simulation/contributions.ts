@@ -32,10 +32,8 @@ export function applyContributions(
   // ── 401k contributions ──
   const effectiveContribPct = person.contrib401kPct * Math.pow(1 + person.autoEscalationRate, Math.max(0, yearsSinceStart));
   const employeeContrib = salary * effectiveContribPct;
-  const employerContrib = Math.min(
-    salary * person.contribEmployerMatchPct,
-    salary * person.contribEmployerMatchCap,
-  );
+  const employerMatchable = Math.min(employeeContrib, salary * person.contribEmployerMatchCap);
+  const employerContrib = employerMatchable * person.contribEmployerMatchPct;
   const total401k = employeeContrib + employerContrib;
 
   // Route to target account or first matching 401k

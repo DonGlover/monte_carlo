@@ -18,5 +18,8 @@ Thumbs.db
 build/
 *.tsbuildinfo
 
+# Test report artifacts
+reports/
+
 # Env files
 .env*

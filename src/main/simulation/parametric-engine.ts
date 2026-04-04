@@ -15,6 +15,23 @@ import { applyReturns, updateCashReserve, totalPortfolioBalance } from './portfo
 import { createTaxEngine } from './tax-engine/factory';
 import type { TaxEngine } from './tax-engine/interface';
 
+export interface DeterministicSequencePoint {
+  equityReturn: number;
+  bondReturn: number;
+  inflation: number;
+}
+
+function expandDeterministicSeries(
+  sequence: DeterministicSequencePoint[],
+  horizonYears: number,
+): { equityReturns: number[]; bondReturns: number[]; inflationRates: number[] } {
+  const last = sequence[sequence.length - 1] ?? { equityReturn: 0, bondReturn: 0, inflation: 0 };
+  const equityReturns = Array.from({ length: horizonYears }, (_, t) => sequence[t]?.equityReturn ?? last.equityReturn);
+  const bondReturns = Array.from({ length: horizonYears }, (_, t) => sequence[t]?.bondReturn ?? last.bondReturn);
+  const inflationRates = Array.from({ length: horizonYears }, (_, t) => sequence[t]?.inflation ?? last.inflation);
+  return { equityReturns, bondReturns, inflationRates };
+}
+
 // ── Random number utilities ─────────────────────────────────────────────
 
 /** Seeded PRNG (xoshiro128**). Pass null seed for Math.random() fallback. */
@@ -84,6 +101,7 @@ export function initStreamStates(input: SimulationInput): IncomeStreamState[] {
 export function runParametricSimulation(
   input: SimulationInput,
   onProgress?: (progress: SimulationProgress) => void,
+  deterministicSequence?: DeterministicSequencePoint[],
 ): SimulationOutput {
   const params = input.simParams;
   const trialCount = params.trial_count;
@@ -102,14 +120,25 @@ export function runParametricSimulation(
   const trials: TrialOutput[] = [];
 
   for (let trial = 0; trial < trialCount; trial++) {
-    // Draw random series for this trial
-    const inflationRates: number[] = [];
-    const equityReturns: number[] = [];
-    const bondReturns: number[] = [];
-    for (let t = 0; t < horizonYears; t++) {
-      inflationRates.push(normalDraw(rng, params.inflation_mean.value, params.inflation_stddev.value));
-      equityReturns.push(normalDraw(rng, params.equity_mean.value, params.equity_stddev.value));
-      bondReturns.push(normalDraw(rng, params.bond_mean.value, params.bond_stddev.value));
+    let inflationRates: number[];
+    let equityReturns: number[];
+    let bondReturns: number[];
+
+    if (deterministicSequence && deterministicSequence.length > 0) {
+      const expanded = expandDeterministicSeries(deterministicSequence, horizonYears);
+      inflationRates = expanded.inflationRates;
+      equityReturns = expanded.equityReturns;
+      bondReturns = expanded.bondReturns;
+    } else {
+      // Draw random series for this trial
+      inflationRates = [];
+      equityReturns = [];
+      bondReturns = [];
+      for (let t = 0; t < horizonYears; t++) {
+        inflationRates.push(normalDraw(rng, params.inflation_mean.value, params.inflation_stddev.value));
+        equityReturns.push(normalDraw(rng, params.equity_mean.value, params.equity_stddev.value));
+        bondReturns.push(normalDraw(rng, params.bond_mean.value, params.bond_stddev.value));
+      }
     }
 
     const result = runTrialWithReturns(
@@ -165,6 +194,7 @@ export function runTrialWithReturns(
   for (let t = 0; t < horizonYears; t++) {
     const year = input.currentYear + t;
     const preRetirement = year < earliestRetirement;
+    const phase: YearSnapshot['phase'] = preRetirement ? 'Working' : 'Retired';
 
     // Determine alive persons this year
     const alivePersonIds = input.persons
@@ -177,14 +207,7 @@ export function runTrialWithReturns(
       survivorId = alivePersonIds[0];
     }
 
-    // ── Step 1: Pre-retirement contributions ──
-    if (preRetirement) {
-      for (const person of input.persons) {
-        accounts = applyContributions(person, accounts, year, input.currentYear);
-      }
-    }
-
-    // ── Step 2: Investment returns ──
+    // ── Step 1: Investment returns ──
     const defaultEquityAlloc = preRetirement
       ? params.pre_retirement_equity_alloc
       : params.post_retirement_equity_alloc;
@@ -195,6 +218,14 @@ export function runTrialWithReturns(
     );
     accounts = returnResult.accounts;
     const blendedReturn = returnResult.blendedReturn;
+
+    // ── Step 2: Pre-retirement contributions ──
+    // Audit framework and spreadsheet apply contributions after annual returns.
+    if (preRetirement) {
+      for (const person of input.persons) {
+        accounts = applyContributions(person, accounts, year, input.currentYear);
+      }
+    }
 
     // Real return for spending flexibility trigger
     const realReturn = blendedReturn - inflationRates[t];
@@ -214,7 +245,7 @@ export function runTrialWithReturns(
     // so it will be higher by the time retirement starts in 2028.
     // HC is zeroed pre-retirement, but t keeps compounding so retirement-year amount is correct.
     const spendingResult = computeYearSpending(
-      input.baseSpending,
+      preRetirement ? 0 : input.baseSpending,
       preRetirement ? 0 : input.healthcareSpending,
       J[t],
       params.healthcare_inflation_rate.value,
@@ -227,8 +258,11 @@ export function runTrialWithReturns(
       maxPlanYear,
     );
 
-    // ── Steps 5–8: tax, cash reserve, and withdrawals only apply post-retirement ──
-    // Pre-retirement: portfolio is never drawn to cover living expenses.
+    // ── Steps 5–8: tax and withdrawals apply post-retirement ──
+    // Cash reserve still updates pre-retirement from fixed-income surplus/deficit.
+    let guaranteedTaxOwed = 0;
+    let portfolioGap = 0;
+
     if (!preRetirement) {
     // Build person age map (shared by RMD pre-computation and withdrawal sequencing)
     const personAges = new Map<number, number>();
@@ -283,6 +317,8 @@ export function runTrialWithReturns(
       params.cash_reserve_enabled.value,
     );
     cashReserve = crResult.cashReserve;
+    guaranteedTaxOwed = guaranteedTax.taxOwed;
+    portfolioGap = crResult.portfolioGap;
 
     // ── Step 8: Portfolio withdrawals (if gap exists) ──
     if (crResult.portfolioGap > 0 && !depleted) {
@@ -340,6 +376,19 @@ export function runTrialWithReturns(
     }
     } // end if (!preRetirement)
 
+    if (preRetirement) {
+      const crResult = updateCashReserve(
+        cashReserve,
+        params.cash_reserve_rate.value,
+        incomeResult.totalFixedIncome,
+        spendingResult.totalSpending,
+        0,
+        params.cash_reserve_enabled.value,
+      );
+      cashReserve = crResult.cashReserve;
+      portfolioGap = crResult.portfolioGap;
+    }
+
     // ── Capture year snapshot for time-series chart ──
     if (captureSnapshots) {
       captureSnapshots.push({
@@ -350,6 +399,11 @@ export function runTrialWithReturns(
         totalIncome: incomeResult.totalFixedIncome,
         totalSpending: spendingResult.totalSpending,
         inflationIndex: J[t],
+        phase,
+        blendedReturn,
+        realReturn,
+        portfolioGap,
+        guaranteedTax: guaranteedTaxOwed,
       });
     }
 
@@ -369,6 +423,7 @@ import type { DetailedTrialOutput } from './types';
 export function runSingleParametricTrial(
   input: SimulationInput,
   seed: number | null,
+  deterministicSequence?: DeterministicSequencePoint[],
 ): DetailedTrialOutput {
   const params = input.simParams;
   const rng = createRng(seed);
@@ -378,13 +433,24 @@ export function runSingleParametricTrial(
   const horizonYears = maxPlanYear - input.currentYear + 1;
   const earliestRetirement = Math.min(...input.persons.map(p => p.retirementYear));
 
-  const inflationRates: number[] = [];
-  const equityReturns: number[] = [];
-  const bondReturns: number[] = [];
-  for (let t = 0; t < horizonYears; t++) {
-    inflationRates.push(normalDraw(rng, params.inflation_mean.value, params.inflation_stddev.value));
-    equityReturns.push(normalDraw(rng, params.equity_mean.value, params.equity_stddev.value));
-    bondReturns.push(normalDraw(rng, params.bond_mean.value, params.bond_stddev.value));
+  let inflationRates: number[];
+  let equityReturns: number[];
+  let bondReturns: number[];
+
+  if (deterministicSequence && deterministicSequence.length > 0) {
+    const expanded = expandDeterministicSeries(deterministicSequence, horizonYears);
+    inflationRates = expanded.inflationRates;
+    equityReturns = expanded.equityReturns;
+    bondReturns = expanded.bondReturns;
+  } else {
+    inflationRates = [];
+    equityReturns = [];
+    bondReturns = [];
+    for (let t = 0; t < horizonYears; t++) {
+      inflationRates.push(normalDraw(rng, params.inflation_mean.value, params.inflation_stddev.value));
+      equityReturns.push(normalDraw(rng, params.equity_mean.value, params.equity_stddev.value));
+      bondReturns.push(normalDraw(rng, params.bond_mean.value, params.bond_stddev.value));
+    }
   }
 
   const yearSnapshots: YearSnapshot[] = [];

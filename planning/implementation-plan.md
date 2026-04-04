@@ -258,6 +258,28 @@ Monte_Carlo/
 
 3.6. **Simulation IPC handlers** (`src/main/ipc/simulation-handlers.ts`):
    - `simulation:run`: assembles `SimulationInput` from DB, runs engine, stores results in `simulation_runs` + `trial_results`, captures `inputs_snapshot` JSON
+
+---
+
+## Audit Verification Runbook (April 2026)
+
+Use these commands to validate deterministic audit behavior and formula parity:
+
+Primary one-command entrypoint:
+1. Full audit suite:
+   - `npm run audit`
+
+1. Deterministic baseline + stress scenarios:
+   - `npx vitest --run tests/audit-deterministic.test.ts`
+2. Formula regression suite:
+   - `npx vitest --run tests/phase3-formulas.test.ts`
+3. Historical engine + cross-engine parity suite:
+   - `npx vitest --run tests/phase4-historical.test.ts`
+
+Expected status:
+- All tests pass.
+- Deterministic audit file validates baseline years 2026–2033 and stress scenarios A–E.
+- Phase 4 includes explicit parity assertion that historical and parametric engines produce identical trial outcomes when both receive the same deterministic return/inflation sequence.
    - `simulation:runs`: returns run history for scenario
    - `simulation:trials`: returns trial_results for a run
 

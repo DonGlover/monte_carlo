@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   createRng, normalDraw, runTrialWithReturns, computeStats,
+  runParametricSimulation,
 } from '../src/main/simulation/parametric-engine';
 import { runHistoricalSimulation } from '../src/main/simulation/historical-engine';
 import { FlatRateTaxEngine } from '../src/main/simulation/tax-engine/flat-rate';
@@ -317,6 +318,31 @@ describe('Historical Bootstrap Engine', () => {
     const last = progressCalls[progressCalls.length - 1];
     expect(last.completedTrials).toBe(200);
     expect(last.totalTrials).toBe(200);
+  });
+
+  it('should match parametric engine when both use the same deterministic sequence', () => {
+    const input = makeSimInput({
+      trial_count: 10,
+      random_seed: 123,
+      inflation_source_historical: 'historical',
+    });
+
+    const deterministicSequence = [
+      { equityReturn: 0.12, bondReturn: 0.03, inflation: 0.02 },
+      { equityReturn: -0.08, bondReturn: 0.04, inflation: 0.025 },
+      { equityReturn: 0.10, bondReturn: 0.02, inflation: 0.03 },
+      { equityReturn: 0.05, bondReturn: 0.01, inflation: 0.02 },
+      { equityReturn: -0.02, bondReturn: 0.03, inflation: 0.018 },
+    ];
+
+    const parametric = runParametricSimulation(input, undefined, deterministicSequence);
+    const historical = runHistoricalSimulation(input, historicalData, undefined, deterministicSequence);
+
+    expect(historical.successRate).toBe(parametric.successRate);
+    expect(historical.medianBalance).toBe(parametric.medianBalance);
+    expect(historical.failureCount).toBe(parametric.failureCount);
+    expect(historical.trials.map(t => t.finalBalance)).toEqual(parametric.trials.map(t => t.finalBalance));
+    expect(historical.trials.map(t => t.depleted)).toEqual(parametric.trials.map(t => t.depleted));
   });
 
   it('should handle longer horizon requiring multiple blocks', () => {

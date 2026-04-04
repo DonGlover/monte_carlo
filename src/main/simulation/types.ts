@@ -104,6 +104,12 @@ export interface YearSnapshot {
   totalIncome: number;          // total guaranteed income
   totalSpending: number;        // base + healthcare spending
   inflationIndex: number;
+  // Optional debug/audit fields used by deterministic verification tests.
+  phase?: 'Working' | 'Retired';
+  blendedReturn?: number;
+  realReturn?: number;
+  portfolioGap?: number;
+  guaranteedTax?: number;
 }
 
 export interface TrialOutput {

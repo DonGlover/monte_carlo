@@ -9,6 +9,7 @@ import type { HistoricalDataRow } from '../../renderer/types/models';
 import {
   createRng, normalDraw, runTrialWithReturns, computeStats,
 } from './parametric-engine';
+import type { DeterministicSequencePoint } from './parametric-engine';
 import { createTaxEngine } from './tax-engine/factory';
 
 // ── Block bootstrap construction (spec 12.13) ──────────────────────────
@@ -17,6 +18,18 @@ interface BootstrapSeries {
   equityReturns: number[];
   bondReturns: number[];
   cpiRates: number[];
+}
+
+function expandDeterministicSeries(
+  sequence: DeterministicSequencePoint[],
+  horizonYears: number,
+): BootstrapSeries {
+  const last = sequence[sequence.length - 1] ?? { equityReturn: 0, bondReturn: 0, inflation: 0 };
+  return {
+    equityReturns: Array.from({ length: horizonYears }, (_, t) => sequence[t]?.equityReturn ?? last.equityReturn),
+    bondReturns: Array.from({ length: horizonYears }, (_, t) => sequence[t]?.bondReturn ?? last.bondReturn),
+    cpiRates: Array.from({ length: horizonYears }, (_, t) => sequence[t]?.inflation ?? last.inflation),
+  };
 }
 
 function buildBootstrapSeries(
@@ -57,6 +70,7 @@ export function runHistoricalSimulation(
   input: SimulationInput,
   historicalData: HistoricalDataRow[],
   onProgress?: (progress: SimulationProgress) => void,
+  deterministicSequence?: DeterministicSequencePoint[],
 ): SimulationOutput {
   const params = input.simParams;
   const trialCount = params.trial_count;
@@ -75,11 +89,14 @@ export function runHistoricalSimulation(
   const trials: TrialOutput[] = [];
 
   for (let trial = 0; trial < trialCount; trial++) {
-    // Build bootstrapped return series for this trial
-    const series = buildBootstrapSeries(historicalData, horizonYears, blockLength, rng);
+    const series = deterministicSequence && deterministicSequence.length > 0
+      ? expandDeterministicSeries(deterministicSequence, horizonYears)
+      : buildBootstrapSeries(historicalData, horizonYears, blockLength, rng);
 
     // Inflation: use bootstrapped CPI or parametric normal draw
-    const inflationRates = inflationSource === 'historical'
+    const inflationRates = deterministicSequence && deterministicSequence.length > 0
+      ? series.cpiRates
+      : inflationSource === 'historical'
       ? series.cpiRates
       : Array.from({ length: horizonYears }, () =>
           normalDraw(rng, params.inflation_mean.value, params.inflation_stddev.value));
@@ -109,6 +126,7 @@ export function runSingleHistoricalTrial(
   input: SimulationInput,
   historicalData: HistoricalDataRow[],
   seed: number | null,
+  deterministicSequence?: DeterministicSequencePoint[],
 ): DetailedTrialOutput {
   const params = input.simParams;
   const blockLength = params.bootstrap_block_length;
@@ -120,9 +138,13 @@ export function runSingleHistoricalTrial(
   const horizonYears = maxPlanYear - input.currentYear + 1;
   const earliestRetirement = Math.min(...input.persons.map(p => p.retirementYear));
 
-  const series = buildBootstrapSeries(historicalData, horizonYears, blockLength, rng);
+  const series = deterministicSequence && deterministicSequence.length > 0
+    ? expandDeterministicSeries(deterministicSequence, horizonYears)
+    : buildBootstrapSeries(historicalData, horizonYears, blockLength, rng);
 
-  const inflationRates = inflationSource === 'historical'
+  const inflationRates = deterministicSequence && deterministicSequence.length > 0
+    ? series.cpiRates
+    : inflationSource === 'historical'
     ? series.cpiRates
     : Array.from({ length: horizonYears }, () =>
         normalDraw(rng, params.inflation_mean.value, params.inflation_stddev.value));
