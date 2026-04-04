@@ -195,7 +195,11 @@ describe('runTrialWithReturns (exported)', () => {
     const bondReturns = Array(horizonYears).fill(0.035);
     const inflationRates = Array(horizonYears).fill(0.03);
 
-    const taxEngine = new FlatRateTaxEngine(params);
+    const taxEngine = new FlatRateTaxEngine(
+      params.effective_income_tax_rate.value,
+      params.capital_gains_rate,
+      params.state_income_tax_rate,
+    );
 
     const result = runTrialWithReturns(
       input, params, horizonYears, maxPlanYear, earliestRetirement,

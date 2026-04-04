@@ -31,7 +31,7 @@ export function registerPersonHandlers(): void {
       if (updates.length === 0) return existing.id;
 
       const sets = updates.map(k => `${k} = ?`).join(', ');
-      const values = updates.map(k => fields[k]);
+      const values = updates.map(k => (fields as Record<string, unknown>)[k]);
       db.prepare(`UPDATE persons SET ${sets} WHERE id = ?`).run(...values, existing.id);
       return existing.id;
     } else {
@@ -56,7 +56,7 @@ export function registerPersonHandlers(): void {
       const updates = Object.keys(fields).filter(k => allowed.includes(k));
       if (updates.length > 0) {
         const sets = updates.map(k => `${k} = ?`).join(', ');
-        const values = updates.map(k => fields[k]);
+        const values = updates.map(k => (fields as Record<string, unknown>)[k]);
         db.prepare(`UPDATE persons SET ${sets} WHERE id = ?`).run(...values, newId);
       }
       return newId;
