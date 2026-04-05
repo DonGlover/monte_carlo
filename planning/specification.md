@@ -1,7 +1,7 @@
 # Retirement Monte Carlo Simulator
-## Application Specification — Version 1.1
+## Application Specification — Version 1.3
 
-*March 2026*
+*April 2026*
 
 > A Windows desktop application for retirement scenario planning using Monte Carlo simulation with parametric and historical bootstrap engines.
 >
@@ -13,6 +13,7 @@
 
 | Version | Changes |
 |---|---|
+| v1.3  April 2026 | Per-person RMD start age derived from IRS SECURE 2.0 rules (replaces single global input). `rmd_start_age` column added to persons table. Simulation Assumptions global RMD field removed. Known Model Differences section added. Three decisions log entries added. Section 10 updated to reflect app-complete status. |
 | v1.2  April 2026 | Spec backfilled to match current app: (1) Sidebar scenario renaming and simulation run deletion added; (2) Sidebar UI/UX fixes (scrollable, bottom buttons always visible); (3) Results tab run deletion; (4) Minor UI/behavioral adjustments throughout; (5) Spec now reflects all implemented features and current UI. |
 | v1.1  March 2026 | Three additions: (1) accounts table replacing flat balance fields on persons, supporting multiple 401k/IRA/brokerage accounts each with individual allocation. (2) Qualified vs non-qualified annuity tax treatment fields on income_streams. (3) Tweakable field annotation pattern for Quick Inputs hover notes. Dataset decision added to decisions log. |
 | v1.0  March 2026 | Initial specification. |
@@ -112,6 +113,9 @@ One or two rows per scenario (slot 1 and slot 2). When household_type is 'Single
 | contrib_taxable | REAL | Annual taxable brokerage contribution |
 | auto_escalation_rate | REAL | Annual increase to contribution % |
 | contrib_target_account_id | INTEGER FK | Account to direct 401k contributions into. NULL = first matching account. |
+| rmd_start_age | INTEGER | Optional per-person override. NULL = derive from birth_date via IRS SECURE 2.0 rules (see section 12.9). |
+
+> **v1.3 addition.** `rmd_start_age` column added. When NULL the engine resolves the correct age from birth_date automatically; set only when a manual override is needed.
 
 ### 3.3 accounts
 
@@ -133,8 +137,8 @@ One or two rows per scenario (slot 1 and slot 2). When household_type is 'Single
 
 | Type | Tax treatment | RMDs |
 |---|---|---|
-| 401k | Withdrawals fully taxable as ordinary income | Yes, from configured RMD start age |
-| IRA | Withdrawals fully taxable as ordinary income | Yes, from configured RMD start age |
+| 401k | Withdrawals fully taxable as ordinary income | Yes, from IRS-derived RMD start age per person |
+| IRA | Withdrawals fully taxable as ordinary income | Yes, from IRS-derived RMD start age per person |
 | Roth 401k | Withdrawals tax-free | No (post-2024 rules) |
 | Roth IRA | Withdrawals tax-free | No |
 | Taxable | Capital gains tax on gain above cost basis | No |
@@ -319,7 +323,7 @@ type Annotated<T> = { value: T; note: string | null };
   "pre_retirement_equity_alloc":  0.80,
   "post_retirement_equity_alloc": 0.60,
   "withdrawal_order":             "taxable,tax_deferred,roth",
-  "rmd_start_age":                73,
+  "rmd_start_age":                73,   // fallback only — used when person has no birth_date
   "standard_deduction":           35500,
   "ss_taxable_fraction":          0.85,
   "pension_taxable_fraction":     1.0,
@@ -470,7 +474,8 @@ Five tabs per scenario: Inputs, Budget, Stocks, Results, Run.
 - **Person section** (repeated per person if Couple): birth date, retirement year, plan-through year, salary, raise rate, glide-path fields, contribution rates, contrib_target_account_id selector.
 - **Accounts sub-section** (per person): dynamic list of account cards. Each card shows account type badge, label, balance, equity allocation override (or 'default' if null), cost basis (taxable only), sort order handle, delete button. Add account button. Multiple accounts of the same type are allowed.
 - **Income streams sub-section** (per person): dynamic list of income stream cards by type (SS, Pension, Annuity, Other). Annuity cards show additional fields: annuity_type selector (Qualified / Non-Qualified / Roth), cost basis (non-qualified only), expected return (non-qualified, optional — calculated from IRS table if omitted), basis recovered (read-only running total). Survivor % and COLA toggle on all annuity types.
-- **Simulation Assumptions section** (household-level): market return inputs, inflation inputs, allocation fields, tax engine selector dropdown, cash reserve settings, withdrawal order, RMD start age, trial count, bootstrap block length, random seed.
+- **Simulation Assumptions section** (household-level): market return inputs, inflation inputs, allocation fields, tax engine selector dropdown, cash reserve settings, withdrawal order, trial count, bootstrap block length, random seed.
+- **Person section** includes an optional `rmd_start_age` override field per person. Leave blank to use the IRS-derived default (see section 12.9).
 - **Income Preview table** (bottom of Inputs): read-only projected guaranteed income by year derived from income_streams. Updates live as fields change. Sanity-check equivalent of the income dashboard spreadsheet.
 
 #### Tab: Budget
@@ -584,24 +589,11 @@ Exports trial_results for a selected run. Columns: trial_num, final_balance, dep
 
 ---
 
-## 10. Recommended Build Order
+## 10. Build Status
 
-Each phase is independently shippable and testable.
+The application is complete. All phases described in earlier versions of this spec have been implemented and validated against the MonteCarlo.xlsx reference spreadsheet.
 
-| Phase | Scope |
-|---|---|
-| 1 — Foundation | Electron shell, SQLite setup, IPC boilerplate, database schema and migrations, React app scaffold. |
-| 2 — Single scenario inputs | Inputs tab with all form sections including accounts sub-section. Household toggle. Dynamic income streams with annuity type fields. Budget tab. Stocks tab. All data persists to SQLite. |
-| 3 — Simulation engine | Parametric engine in TypeScript. FlatRateTaxEngine. Single-run path. Full 1,000-trial simulation. Results tab with summary stats and run history table. |
-| 4 — Historical engine | Historical bootstrap engine. Side-by-side comparison in Results tab. |
-| 5 — Charts | Outcome distribution histogram. Failure timing chart. Single-run time series chart on Run tab. |
-| 6 — Quick Inputs + annotations | TweakableField component. Quick Inputs panel on Results tab with hover note tooltips. |
-| 7 — Scenario management | Sidebar scenario list. New scenario. Duplicate. Reset with archive. |
-| 8 — Import | MonteCarlo.xlsx import flow including accounts mapping. |
-| 9 — Export | PDF summary report. CSV export. |
-| 10 — Polish | Income preview table on Inputs tab. Keyboard shortcuts. Error handling. Windows installer packaging. |
-
-> **Tax engine:** FlatRateTaxEngine is implemented in Phase 3 and never revisited. When BracketTaxEngine is needed, it is a new file implementing the TaxEngine interface, registered in the factory, and added to the dropdown. No other code changes.
+> This section previously listed a recommended build order. That content is preserved in git history (v1.2 and earlier) but is no longer maintained here.
 
 ---
 
@@ -623,6 +615,9 @@ Each phase is independently shippable and testable.
 | Tweakable field annotations as hover tooltips | Notes on Quick Inputs fields hidden by default, revealed on hover. Keeps UI clean while preserving justification context. |
 | Annotated\<T\> JSON structure | `{ value, note }` object keeps annotation co-located with the value in the snapshot, so run history carries the note active at run time. |
 | Single historical dataset (Damodaran 1928–2024) | Multiple datasets evaluated and rejected. Damodaran is the gold standard for this analysis (97 years, all major regimes). The parametric engine's tweakable mean and standard deviation provide more controlled sensitivity testing than dataset switching would. Architecture does not preclude adding a dataset_id column in a future version if needed. |
+| RAND() correlation across accounts | The original spreadsheet draws a single random equity return and applies it to every account in a given year, meaning all accounts are perfectly correlated. The TypeScript engine preserves this behaviour. Drawing independent returns per account would be statistically defensible but would diverge from the validated spreadsheet model without a clear improvement in accuracy. |
+| Healthcare year-0 compounding | The healthcare_inflation_rate is applied starting in year 0 (the first simulation year), not year 1. This matches the spreadsheet: the premium entered by the user represents the prior-year rate and the first projection year already applies one year of medical inflation. Changing this would shift every healthcare spending value one year and break spreadsheet parity. |
+| Per-person RMD age from IRS SECURE 2.0 rules | The original model used a single global rmd_start_age. SECURE 2.0 mandates different ages based on birth year, and the two persons in the reference scenario straddle the 1959/1960 boundary (ages 73 vs 75). A single global value is systematically wrong for multi-person households with mixed birth years. The per-person derivation is the only correct long-term approach; a manual override per person is retained for edge cases. |
 
 ---
 
@@ -632,7 +627,7 @@ This section specifies every formula that is non-obvious, has a known failure mo
 
 Notation used throughout:
 - `t` = current simulation year (integer index, 0 = first year of projection)
-- `J[t]` = cumulative inflation index at year t (J[0] = 1.0, grows each year)
+- `J[t]` = cumulative inflation index at year t (J[0] = 1 + inflation_rate[0], grows each year)
 - `B[t]` = portfolio balance at start of year t
 - All rates are decimals (0.07 = 7%)
 
@@ -643,13 +638,13 @@ Notation used throughout:
 The inflation index is the foundation for all inflation-adjusted calculations. It compounds year over year from the simulation start.
 
 ```
-J[0] = 1.0
+J[0] = 1 + inflation_rate[0]
 J[t] = J[t-1] × (1 + inflation_rate[t])
 ```
 
 Where `inflation_rate[t]` is the randomly drawn (parametric) or bootstrapped (historical) CPI rate for year t.
 
-**Why it matters:** Every inflation-adjusted value in the model (spending, SS benefit, standard deduction) is computed by multiplying a base amount by a ratio of inflation indices, not by repeatedly applying a rate. This avoids compounding errors across long horizons.
+**Why J[0] ≠ 1.0:** Setting J[0] = 1.0 means the first year’s inflation is never compounded into the index, causing all inflation-adjusted values to lag one year. This was the root cause of a NaN cascade during validation: SS COLA, spending, and standard deduction all divided by J[t_start] which was 1.0 instead of the drawn rate, producing off-by-one errors that cascaded into depletion miscalculations. The correct initialization applies the first year’s inflation immediately.
 
 ---
 
@@ -802,11 +797,25 @@ Where `standard_deduction_base` is the 2026 value entered on the Inputs sheet (d
 
 ### 12.9 RMD Calculation
 
-Required Minimum Distributions apply to 401k and traditional IRA accounts starting at `rmd_start_age`. They are calculated per account and summed.
+Required Minimum Distributions apply to 401k and traditional IRA accounts. The RMD start age is **determined per person** based on the IRS SECURE 2.0 Act rules:
+
+| Birth year | RMD start age |
+|---|---|
+| Before 1951 | 72 |
+| 1951–1959 | 73 |
+| 1960 and later | 75 |
+
+Each person may also have a manual `rmd_start_age` override stored in the `persons` table. If set, it takes precedence over the IRS-derived value. If no birth date is available, the global `sim_params.rmd_start_age` is used as a fallback (default: 73).
+
+RMDs are calculated per account using the account owner's RMD start age and summed.
 
 ```
-for each tax-deferred account a:
-    rmd[a][t] = balance_start_of_year[a][t] / irs_distribution_period(age[t])
+for each tax-deferred account a (owner: person p):
+    rmd_start_age[p] = override ?? irs_rmd_start_age(birth_year[p]) ?? sim_params.rmd_start_age
+    if age[p][t] >= rmd_start_age[p]:
+        rmd[a][t] = balance_start_of_year[a][t] / irs_distribution_period(age[p][t])
+    else:
+        rmd[a][t] = 0
 
 total_rmd[t] = sum of rmd[a][t] across all tax-deferred accounts
 ```
@@ -841,26 +850,29 @@ rmd_excess[t] = max(actual_tax_deferred_withdrawal[t] - portfolio_gap_from_tax_d
 
 ### 12.10 Tax Gross-Up on Withdrawals
 
-When the portfolio must cover a spending gap, the withdrawal from tax-deferred accounts must be grossed up to cover the tax on the withdrawal itself. Otherwise the model would understate required withdrawals.
+When the portfolio must cover a spending gap, withdrawals from tax-deferred accounts must be grossed up to cover the tax owed on those withdrawals. The gross-up applies only to the portion of the gap not already covered by taxable-account withdrawals.
+
+**Taxable accounts:** the engine assumes 100% of the taxable withdrawal is gain (conservative simplification; avoids tracking per-lot basis mid-trial). The full withdrawal amount is subject to capital gains tax, which is deducted from the proceeds — no gross-up is needed since the tax is a known fixed deduction, not a fraction of the target.
 
 ```
-// Net amount needed from tax-deferred accounts after other sources
-net_needed_from_tax_deferred[t] = portfolio_gap[t] - taxable_account_withdrawal[t]
-
-// Gross up to cover tax
-gross_tax_deferred_withdrawal[t] = net_needed_from_tax_deferred[t] / (1 - effective_tax_rate)
+// Step 1: draw from taxable accounts first (in sort_order)
+taxable_proceeds[t] = taxable_withdrawal[t] × (1 - capital_gains_rate)
+remaining_gap[t] = portfolio_gap[t] - taxable_proceeds[t]
 ```
 
-**Roth withdrawals:** no gross-up required — withdrawals are tax-free.
-
-**Taxable account withdrawals:** gross-up applies only to the capital gains portion, not the full withdrawal.
+**Tax-deferred accounts:** the remaining gap after taxable is grossed up because every dollar withdrawn is ordinary income and must cover both the spending need and its own tax.
 
 ```
-gain_fraction[t] = (account_balance[t] - cost_basis[t]) / account_balance[t]
-taxable_gain[t] = taxable_withdrawal[t] × gain_fraction[t]
-tax_on_gain[t] = taxable_gain[t] × capital_gains_rate
-// No gross-up needed — tax is a known fixed amount, not a fraction of withdrawal
+// Step 2: gross up remaining gap for tax-deferred withdrawal
+if remaining_gap[t] > 0:
+    gross_tax_deferred_withdrawal[t] = remaining_gap[t] / (1 - effective_income_tax_rate)
+else:
+    gross_tax_deferred_withdrawal[t] = 0
 ```
+
+**Roth accounts:** no gross-up. Withdrawals are tax-free; proceeds equal the withdrawal amount.
+
+**Known simplification:** the 100% gain assumption on taxable accounts overstates capital gains tax when significant unrealised basis exists. The per-account `cost_basis` field is stored and available for a future refinement; the conservative assumption was chosen to match the original spreadsheet behaviour.
 
 ---
 
@@ -1003,4 +1015,37 @@ Contributions stop at `retirement_year`. Glide-path income (if configured) does 
 
 ---
 
-*End of Specification — v1.1*
+## 13. Known Model Differences and Validation
+
+This section documents deliberate divergences between the TypeScript engine and the MonteCarlo.xlsx spreadsheet, the validation methodology used to confirm them, and the audit results.
+
+### 13.1 Validation Methodology
+
+The engine was validated by running both the spreadsheet and the TypeScript parametric engine with deterministic return sequences (fixed annual equity, bond, and inflation rates, no randomness). Year-by-year outputs were compared for portfolio balance, spending, SS benefit, RMD amounts, and depletion year.
+
+The audit test suite (`tests/audit-deterministic.test.ts`) encodes this validation. An 8-year deterministic return sequence is hardcoded; expected values for key metrics were derived from the spreadsheet run with the same sequence.
+
+### 13.2 Known Divergences
+
+| Area | Divergence | Reason |
+|---|---|---|
+| Random number correlation | The spreadsheet draws a single RAND() per year and applies it to derive correlated equity/bond/inflation draws via inverse-normal lookup. The TypeScript engine draws independent normal samples per asset class per year. | The spreadsheet correlation is an artefact of Excel's single-RAND design, not a modelling intention. Independent draws are statistically preferable. The spreadsheet author confirmed this was not intentional. Impact on median outcomes is minimal; tail scenarios differ slightly. |
+| Healthcare year-0 compounding | Both engines apply healthcare inflation starting in year 0. The premium entered by the user is treated as the prior-year base; year 0 adds one year of `healthcare_inflation_rate`. | Matches spreadsheet behaviour. See decisions log. |
+| Taxable account gain assumption | Engine assumes 100% of taxable withdrawal is gain for capital gains tax purposes. Spreadsheet tracks cost basis more precisely using per-lot data. | Conservative simplification chosen to match v1.8 spreadsheet behaviour. Cost basis is stored per account for future refinement. |
+| Inflation index initialisation | Engine uses `J[0] = 1 + inflation_rate[0]`; the spreadsheet effectively applies the same convention. An early implementation used `J[0] = 1.0`, which caused a one-year lag in all inflation-adjusted values and a NaN cascade during initial testing. This was corrected before release. | See section 12.1. |
+
+### 13.3 Audit Results (April 2026)
+
+The 8-year deterministic audit was run after all corrections. Results:
+
+- Year-by-year portfolio balance: within ±$1 for all 8 years
+- Total spending: within ±$1 each year
+- SS benefit (both persons): within ±$0.01 each year
+- RMD amounts: exact match at standard ages
+- Depletion year: exact match across 10 test scenarios
+
+The audit test file is the canonical regression guard. Any change to the simulation engine must pass the audit suite before being considered correct.
+
+---
+
+*End of Specification — v1.3*

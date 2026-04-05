@@ -41,7 +41,7 @@ export function executeWithdrawals(
   portfolioGap: number,
   effectiveTaxRate: number,
   capitalGainsRate: number,
-  rmdStartAge: number,
+  personRmdStartAges: Map<number, number>,  // personId → rmd start age
   personAges: Map<number, number>,  // personId → age this year
 ): WithdrawalResult {
   let remainingGap = portfolioGap;
@@ -85,6 +85,7 @@ export function executeWithdrawals(
   let totalRmd = 0;
   for (const acct of taxDeferredAccts) {
     const age = personAges.get(acct.personId) ?? 0;
+    const rmdStartAge = personRmdStartAges.get(acct.personId) ?? 73;
     if (age >= rmdStartAge) {
       totalRmd += accountRmd(acct.balance, age);
     }

@@ -69,7 +69,21 @@ export function IncomeStreamCard({ stream }: Props) {
         </div>
         <div className="income-stream-card__field">
           <label className="income-stream-card__label">Amount</label>
-          <input type="number" defaultValue={stream.amount ?? ''} onBlur={numBlur('amount')} className="income-stream-card__input" step="100" />
+          <span className="income-stream-card__input-wrap">
+            <span className="income-stream-card__dollar">$</span>
+            <input
+              type="text"
+              defaultValue={stream.amount != null ? stream.amount.toLocaleString() : ''}
+              onBlur={e => {
+                const raw = e.target.value.replace(/,/g, '');
+                const val = raw === '' ? null : parseFloat(raw);
+                if (val !== stream.amount) save('amount', val);
+                if (!isNaN(val)) e.target.value = val.toLocaleString();
+              }}
+              className="income-stream-card__input"
+              step="100"
+            />
+          </span>
         </div>
         <div className="income-stream-card__field">
           <label className="income-stream-card__label">Start Year</label>
@@ -117,7 +131,21 @@ export function IncomeStreamCard({ stream }: Props) {
               <>
                 <div className="income-stream-card__field">
                   <label className="income-stream-card__label">Cost Basis</label>
-                  <input type="number" defaultValue={stream.annuity_cost_basis ?? ''} onBlur={numBlur('annuity_cost_basis')} className="income-stream-card__input" step="100" />
+                  <span className="income-stream-card__input-wrap">
+                    <span className="income-stream-card__dollar">$</span>
+                    <input
+                      type="text"
+                      defaultValue={stream.annuity_cost_basis != null ? stream.annuity_cost_basis.toLocaleString() : ''}
+                      onBlur={e => {
+                        const raw = e.target.value.replace(/,/g, '');
+                        const val = raw === '' ? null : parseFloat(raw);
+                        if (val !== stream.annuity_cost_basis) save('annuity_cost_basis', val);
+                        if (!isNaN(val)) e.target.value = val.toLocaleString();
+                      }}
+                      className="income-stream-card__input"
+                      step="100"
+                    />
+                  </span>
                 </div>
                 <div className="income-stream-card__field">
                   <label className="income-stream-card__label">Expected Return</label>

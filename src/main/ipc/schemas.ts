@@ -20,6 +20,7 @@ export const PersonSchema = z.object({
   contrib_taxable: z.number().optional(),
   auto_escalation_rate: z.number().optional(),
   contrib_target_account_id: z.number().int().optional(),
+  rmd_start_age: z.number().int().optional().nullable(),
 });
 
 export const AccountSchema = z.object({

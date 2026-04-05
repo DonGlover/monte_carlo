@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+// --- Simulation Run Controls (moved from RunTab) ---
+import type { SimParams } from '../../types/models';
+// --- End Simulation Run Controls ---
 import { FaTrash } from 'react-icons/fa';
 import { useScenario } from '../../context/ScenarioContext';
 import { api } from '../../api';
@@ -22,14 +25,75 @@ function successClass(rate: number): string {
   return 'results-tab__text--bad';
 }
 
+
 export function ResultsTab() {
   const { state } = useScenario();
   const scenario = state.activeScenario;
+  // --- Simulation run controls ---
+  const [engine, setEngine] = useState<'parametric' | 'historical'>('parametric');
+  const [note, setNote] = useState('');
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState<{ completedTrials: number; totalTrials: number } | null>(null);
+  const [lastRunId, setLastRunId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  // --- End simulation run controls ---
   const [runs, setRuns] = useState<SimulationRun[]>([]);
   const [selectedRun, setSelectedRun] = useState<SimulationRun | null>(null);
   const [parametricTrials, setParametricTrials] = useState<TrialResult[] | null>(null);
   const [historicalTrials, setHistoricalTrials] = useState<TrialResult[] | null>(null);
   const [selectedTrials, setSelectedTrials] = useState<TrialResult[] | null>(null);
+
+  // Build pre-run warnings
+  useEffect(() => {
+    if (!scenario) return;
+    const w: string[] = [];
+    const tier = scenario.active_budget_tier;
+    const amountKey = `amount_${tier}` as 'amount_targeted' | 'amount_fallback' | 'amount_lean';
+    const tierTotal = scenario.budgetItems.reduce((sum, item) => sum + (item[amountKey] ?? 0), 0);
+    if (tierTotal === 0) {
+      w.push(`Active budget tier "${tier}" has $0 total. The simulation will use $0 base spending.`);
+    }
+    if (scenario.persons.length === 0) {
+      w.push('No persons configured. Add at least one person on the Inputs tab.');
+    }
+    if (scenario.accounts.length === 0) {
+      w.push('No accounts configured. Add at least one account on the Inputs tab.');
+    }
+    setWarnings(w);
+  }, [scenario]);
+
+  // Listen for progress events
+  useEffect(() => {
+    if (!running) return;
+    const cleanup = api.onSimulationProgress((p) => {
+      setProgress(p);
+    });
+    return cleanup;
+  }, [running]);
+
+  const handleRun = useCallback(async () => {
+    if (!scenario) return;
+    setRunning(true);
+    setError(null);
+    setProgress(null);
+    setLastRunId(null);
+    try {
+      const runId = await api.simulationRun(scenario.id, engine, note || null);
+      setLastRunId(runId);
+      // Refresh runs list
+      const updated = await api.simulationRuns(scenario.id);
+      setRuns(updated);
+      if (updated.length > 0) setSelectedRun(updated[0]);
+    } catch (err) {
+      setError((err && (err as any).message) || 'Simulation failed');
+    } finally {
+      setRunning(false);
+      setProgress(null);
+    }
+  }, [scenario, engine, note]);
+
+  // --- End simulation run controls ---
 
   const loadRuns = useCallback(async () => {
     if (!scenario) return;
@@ -68,6 +132,7 @@ export function ResultsTab() {
 
   if (!scenario) return null;
 
+
   // Side-by-side: latest run of each engine type
   const latestParametric = runs.find(r => r.engine === 'parametric') ?? null;
   const latestHistorical = runs.find(r => r.engine === 'historical') ?? null;
@@ -77,18 +142,75 @@ export function ResultsTab() {
     if (!window.confirm('Delete this simulation run and all its trial results? This cannot be undone.')) return;
     await api.simulationDeleteRun(runId);
     await loadRuns();
-    // If the deleted run was selected, select the new most recent
     setSelectedRun(runs.length > 1 ? runs.find(r => r.id !== runId) ?? null : null);
   };
+
+  // --- Simulation run controls UI ---
+  const simParams: SimParams = typeof scenario.sim_params === 'string' ? JSON.parse(scenario.sim_params) : scenario.sim_params;
+  const trialCount = simParams.trial_count;
+  const progressPct = progress ? Math.round((progress.completedTrials / progress.totalTrials) * 100) : 0;
 
   return (
     <div className="results-tab">
       <h2 className="results-tab__title">Results</h2>
 
+      {/* --- Run Simulation Controls --- */}
+      <div className="results-tab__run-controls">
+        <h3>Run Simulation</h3>
+        {warnings.length > 0 && (
+          <div className="results-tab__warning-box">
+            {warnings.map((w, i) => (
+              <div key={i} className="results-tab__warning-item">⚠ {w}</div>
+            ))}
+          </div>
+        )}
+        <div className="results-tab__run-row results-tab__run-row--double">
+          <div className="results-tab__run-col">
+            <label>Engine</label>
+            <select value={engine} onChange={e => setEngine(e.target.value as 'parametric' | 'historical')} disabled={running}>
+              <option value="parametric">Parametric</option>
+              <option value="historical">Historical Bootstrap</option>
+            </select>
+          </div>
+          <div className="results-tab__run-col">
+            <label>Run Note (optional)</label>
+            <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Baseline, Higher equity, etc." disabled={running} />
+          </div>
+        </div>
+        <div className="results-tab__run-row results-tab__run-row--double">
+          <div className="results-tab__run-col">
+            <label>Trials</label>
+            <span>{trialCount?.toLocaleString?.() ?? ''}</span>
+          </div>
+          <div className="results-tab__run-col">
+            <button className={`results-tab__run-button${running ? ' results-tab__button--disabled' : ''}`} onClick={handleRun} disabled={running}>
+              {running ? 'Running...' : 'Run Simulation'}
+            </button>
+          </div>
+        </div>
+        {running && progress && (
+          <div className="results-tab__progress-container">
+            <progress className="results-tab__progress" max={100} value={progressPct} />
+            <span className="results-tab__progress-text">
+              {progress.completedTrials.toLocaleString()} / {progress.totalTrials.toLocaleString()} trials ({progressPct}%)
+            </span>
+          </div>
+        )}
+        {error && (
+          <div className="results-tab__error-box">{error}</div>
+        )}
+        {lastRunId && !running && (
+          <div className="results-tab__success-box">
+            Simulation complete. Run #{lastRunId} saved. View results below.
+          </div>
+        )}
+      </div>
+      {/* --- End Run Simulation Controls --- */}
+
       <QuickInputsPanel />
 
       {runs.length === 0 ? (
-        <p className="results-tab__empty-text">No simulation runs yet. Go to the Run tab to execute a simulation.</p>
+        <p className="results-tab__empty-text">No simulation runs yet. Use the controls above to execute a simulation.</p>
       ) : (
         <>
           {/* Latest run summary */}

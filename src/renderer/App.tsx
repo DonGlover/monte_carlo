@@ -6,17 +6,15 @@ import { InputsTab } from './components/tabs/InputsTab';
 import { BudgetTab } from './components/tabs/BudgetTab';
 import { StocksTab } from './components/tabs/StocksTab';
 import { ResultsTab } from './components/tabs/ResultsTab';
-import { RunTab } from './components/tabs/RunTab';
 import { api } from './api';
 import './App.css';
 
-type Tab = 'inputs' | 'budget' | 'stocks' | 'results' | 'run';
+type Tab = 'results' | 'inputs' | 'budget' | 'stocks';
 const TABS: { key: Tab; label: string }[] = [
+  { key: 'results', label: 'Results' },
   { key: 'inputs', label: 'Inputs' },
   { key: 'budget', label: 'Budget' },
   { key: 'stocks', label: 'Stocks' },
-  { key: 'results', label: 'Results' },
-  { key: 'run', label: 'Run' },
 ];
 
 interface ScenarioViewProps {
@@ -50,6 +48,11 @@ function ScenarioView({ activeTab, setActiveTab }: ScenarioViewProps) {
         ))}
       </div>
       <div className="app__tab-content">
+        {activeTab === 'results' && (
+          <ErrorBoundary>
+            <ResultsTab />
+          </ErrorBoundary>
+        )}
         {activeTab === 'inputs' && <InputsTab />}
         {activeTab === 'budget' && (
           <ErrorBoundary>
@@ -59,16 +62,6 @@ function ScenarioView({ activeTab, setActiveTab }: ScenarioViewProps) {
         {activeTab === 'stocks' && (
           <ErrorBoundary>
             <StocksTab />
-          </ErrorBoundary>
-        )}
-        {activeTab === 'results' && (
-          <ErrorBoundary>
-            <ResultsTab />
-          </ErrorBoundary>
-        )}
-        {activeTab === 'run' && (
-          <ErrorBoundary>
-            <RunTab />
           </ErrorBoundary>
         )}
       </div>
@@ -108,14 +101,14 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 
 function AppShell() {
   const { refreshScenarios, selectScenario, state } = useScenario();
-  const [activeTab, setActiveTab] = useState<Tab>('inputs');
+  const [activeTab, setActiveTab] = useState<Tab>('results');
   const [showNewDialog, setShowNewDialog] = useState(false);
   const [newName, setNewName] = useState('New Scenario');
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Reset to Inputs tab when active scenario changes
   useEffect(() => {
-    setActiveTab('inputs');
+    setActiveTab('results');
   }, [state.activeScenarioId]);
 
   // Keyboard shortcuts
@@ -127,7 +120,7 @@ function AppShell() {
       }
       if (e.ctrlKey && e.key === 'r') {
         e.preventDefault();
-        setActiveTab('run');
+        setActiveTab('results');
       }
     }
     window.addEventListener('keydown', handleKey);

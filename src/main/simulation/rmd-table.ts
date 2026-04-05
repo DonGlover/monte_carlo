@@ -66,6 +66,19 @@ export function getDistributionPeriod(age: number): number {
 }
 
 /**
+ * Returns the IRS-mandated RMD start age based on a person's birth year.
+ * Implements SECURE Act 1.0 and SECURE 2.0 rules:
+ *   - Born before 1951: start age 72 (SECURE 1.0)
+ *   - Born 1951–1959:   start age 73 (SECURE 2.0)
+ *   - Born 1960+:       start age 75 (SECURE 2.0)
+ */
+export function getIrsRmdStartAge(birthYear: number): number {
+  if (birthYear >= 1960) return 75;
+  if (birthYear >= 1951) return 73;
+  return 72;
+}
+
+/**
  * Spreadsheet-matching RMD divisor using the linear approximation from the spreadsheet:
  *   MAX(52.7 - 0.365 × age, 2)
  * This diverges from the IRS Pub 590-B table at ages 74+, producing lower RMDs

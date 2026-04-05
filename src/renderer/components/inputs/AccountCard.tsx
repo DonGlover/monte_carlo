@@ -64,7 +64,23 @@ export function AccountCard({ account }: Props) {
         </div>
         <div className="account-card__field">
           <label className="account-card__label">Balance</label>
-          <input type="number" defaultValue={account.balance} onBlur={numBlur('balance')} className="account-card__input" step="100" />
+          <span className="account-card__input-wrap">
+            <span className="account-card__dollar">$</span>
+            <input
+              type="text"
+              defaultValue={account.balance != null ? account.balance.toLocaleString() : ''}
+              onBlur={e => {
+                // Remove commas for parsing
+                const raw = e.target.value.replace(/,/g, '');
+                const val = raw === '' ? null : parseFloat(raw);
+                if (val !== account.balance) save('balance', val);
+                // Reformat with commas
+                if (!isNaN(val)) e.target.value = val.toLocaleString();
+              }}
+              className="account-card__input"
+              step="100"
+            />
+          </span>
         </div>
         <div className="account-card__field">
           <label className="account-card__label">Equity Alloc %</label>
@@ -82,7 +98,21 @@ export function AccountCard({ account }: Props) {
         {account.account_type === 'taxable' && (
           <div className="account-card__field">
             <label className="account-card__label">Cost Basis</label>
-            <input type="number" defaultValue={account.cost_basis ?? ''} onBlur={numBlur('cost_basis')} className="account-card__input" step="100" />
+              <span className="account-card__input-wrap">
+                <span className="account-card__dollar">$</span>
+                <input
+                  type="text"
+                  defaultValue={account.cost_basis != null ? account.cost_basis.toLocaleString() : ''}
+                  onBlur={e => {
+                    const raw = e.target.value.replace(/,/g, '');
+                    const val = raw === '' ? null : parseFloat(raw);
+                    if (val !== account.cost_basis) save('cost_basis', val);
+                    if (!isNaN(val)) e.target.value = val.toLocaleString();
+                  }}
+                  className="account-card__input"
+                  step="100"
+                />
+              </span>
           </div>
         )}
       </div>

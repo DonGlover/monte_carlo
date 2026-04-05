@@ -19,6 +19,7 @@ export function runMigrations(): void {
 
   const migrations: Array<{ name: string; up: () => void }> = [
     { name: '001_initial_schema', up: initialSchema },
+    { name: '002_person_rmd_start_age', up: addPersonRmdStartAge },
   ];
 
   for (const migration of migrations) {
@@ -176,5 +177,11 @@ function initialSchema(): void {
       bond_return   REAL,
       cpi           REAL
     );
+  `);
+}
+function addPersonRmdStartAge(): void {
+  const db = getDb();
+  db.exec(`
+    ALTER TABLE persons ADD COLUMN rmd_start_age INTEGER;
   `);
 }

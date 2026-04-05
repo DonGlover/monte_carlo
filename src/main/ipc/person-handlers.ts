@@ -25,7 +25,7 @@ export function registerPersonHandlers(): void {
         'annual_raise_pct', 'glide_path_year', 'glide_path_amount',
         'contrib_401k_pct', 'contrib_employer_match_pct', 'contrib_employer_match_cap',
         'contrib_ira', 'contrib_roth_ira', 'contrib_taxable', 'auto_escalation_rate',
-        'contrib_target_account_id',
+        'contrib_target_account_id', 'rmd_start_age',
       ];
       const updates = Object.keys(fields).filter(k => allowed.includes(k));
       if (updates.length === 0) return existing.id;
@@ -51,7 +51,7 @@ export function registerPersonHandlers(): void {
         'annual_raise_pct', 'glide_path_year', 'glide_path_amount',
         'contrib_401k_pct', 'contrib_employer_match_pct', 'contrib_employer_match_cap',
         'contrib_ira', 'contrib_roth_ira', 'contrib_taxable', 'auto_escalation_rate',
-        'contrib_target_account_id',
+        'contrib_target_account_id', 'rmd_start_age',
       ];
       const updates = Object.keys(fields).filter(k => allowed.includes(k));
       if (updates.length > 0) {

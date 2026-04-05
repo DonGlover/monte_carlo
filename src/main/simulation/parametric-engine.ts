@@ -283,13 +283,20 @@ export function runTrialWithReturns(
       personAges.set(p.id, ageInYear(p.birthDate, year));
     }
 
+    // Build per-person RMD start age map
+    const personRmdStartAges = new Map<number, number>();
+    for (const p of input.persons) {
+      personRmdStartAges.set(p.id, p.rmdStartAge);
+    }
+
     // Pre-compute total RMD — included in the guaranteed income tax base (AO)
     // matching the spreadsheet formula: tax on (SS + pension + annuity + RMD - stdDed)
     let totalRmd = 0;
     for (const acct of accounts) {
       if (acct.accountType === '401k' || acct.accountType === 'ira') {
         const age = personAges.get(acct.personId) ?? 0;
-        if (age >= params.rmd_start_age && acct.balance > 0) {
+        const rmdStartAge = personRmdStartAges.get(acct.personId) ?? 73;
+        if (age >= rmdStartAge && acct.balance > 0) {
           totalRmd += accountRmd(acct.balance, age);
         }
       }
@@ -340,7 +347,7 @@ export function runTrialWithReturns(
         crResult.portfolioGap,
         params.effective_income_tax_rate.value,
         params.capital_gains_rate,
-        params.rmd_start_age,
+        personRmdStartAges,
         personAges,
       );
 
@@ -370,7 +377,7 @@ export function runTrialWithReturns(
         accounts, 0,
         params.effective_income_tax_rate.value,
         params.capital_gains_rate,
-        params.rmd_start_age,
+        personRmdStartAges,
         personAges,
       );
       accounts = withdrawalResult.accounts;

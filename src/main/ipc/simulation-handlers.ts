@@ -6,6 +6,7 @@ import { runParametricSimulation, runSingleParametricTrial } from '../simulation
 import { runHistoricalSimulation, runSingleHistoricalTrial } from '../simulation/historical-engine';
 import type { SimulationInput, PersonInput, AccountInput, IncomeStreamInput } from '../simulation/types';
 import type { SimParams, HistoricalDataRow } from '../../renderer/types/models';
+import { getIrsRmdStartAge } from '../simulation/rmd-table';
 
 /** Assemble SimulationInput from database records for a scenario. */
 function assembleSimInput(scenarioId: number): SimulationInput {
@@ -17,25 +18,39 @@ function assembleSimInput(scenarioId: number): SimulationInput {
   const simParams: SimParams = JSON.parse(scenario.sim_params);
 
   const personsRaw = db.prepare('SELECT * FROM persons WHERE scenario_id = ? ORDER BY slot').all(scenarioId) as any[];
-  const persons: PersonInput[] = personsRaw.map(p => ({
-    id: p.id,
-    slot: p.slot,
-    birthDate: p.birth_date,
-    retirementYear: p.retirement_year ?? (new Date().getFullYear() + 10),
-    planThroughYear: p.plan_through_year ?? (new Date().getFullYear() + 30),
-    grossSalary: p.gross_salary ?? 0,
-    annualRaisePct: p.annual_raise_pct ?? 0,
-    glidePathYear: p.glide_path_year,
-    glidePathAmount: p.glide_path_amount,
-    contrib401kPct: p.contrib_401k_pct ?? 0,
-    contribEmployerMatchPct: p.contrib_employer_match_pct ?? 0,
-    contribEmployerMatchCap: p.contrib_employer_match_cap ?? 0,
-    contribIra: p.contrib_ira ?? 0,
-    contribRothIra: p.contrib_roth_ira ?? 0,
-    contribTaxable: p.contrib_taxable ?? 0,
-    autoEscalationRate: p.auto_escalation_rate ?? 0,
-    contribTargetAccountId: p.contrib_target_account_id,
-  }));
+  const persons: PersonInput[] = personsRaw.map(p => {
+    // Determine per-person RMD start age:
+    // 1. Use explicit override stored on person if set
+    // 2. Otherwise derive from birth year per IRS SECURE 2.0 rules
+    // 3. Fall back to global sim_params.rmd_start_age
+    let rmdStartAge: number = simParams.rmd_start_age ?? 73;
+    if (p.rmd_start_age != null) {
+      rmdStartAge = p.rmd_start_age;
+    } else if (p.birth_date) {
+      const birthYear = new Date(p.birth_date).getFullYear();
+      rmdStartAge = getIrsRmdStartAge(birthYear);
+    }
+    return {
+      id: p.id,
+      slot: p.slot,
+      birthDate: p.birth_date,
+      retirementYear: p.retirement_year ?? (new Date().getFullYear() + 10),
+      planThroughYear: p.plan_through_year ?? (new Date().getFullYear() + 30),
+      grossSalary: p.gross_salary ?? 0,
+      annualRaisePct: p.annual_raise_pct ?? 0,
+      glidePathYear: p.glide_path_year,
+      glidePathAmount: p.glide_path_amount,
+      contrib401kPct: p.contrib_401k_pct ?? 0,
+      contribEmployerMatchPct: p.contrib_employer_match_pct ?? 0,
+      contribEmployerMatchCap: p.contrib_employer_match_cap ?? 0,
+      contribIra: p.contrib_ira ?? 0,
+      contribRothIra: p.contrib_roth_ira ?? 0,
+      contribTaxable: p.contrib_taxable ?? 0,
+      autoEscalationRate: p.auto_escalation_rate ?? 0,
+      contribTargetAccountId: p.contrib_target_account_id,
+      rmdStartAge,
+    };
+  });
 
   const accountsRaw = db.prepare('SELECT * FROM accounts WHERE scenario_id = ? ORDER BY sort_order').all(scenarioId) as any[];
   const accounts: AccountInput[] = accountsRaw.map(a => ({

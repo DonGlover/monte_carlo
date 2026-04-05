@@ -40,6 +40,7 @@ export interface PersonInput {
   contribTaxable: number;
   autoEscalationRate: number;
   contribTargetAccountId: number | null;
+  rmdStartAge: number;  // per-person RMD start age (IRS-derived or user override)
 }
 
 export interface AccountInput {

@@ -28,21 +28,22 @@ export function PersonSection({ person, slotLabel }: Props) {
     };
   }
 
-  const fields: Array<{ key: string; label: string; type: 'number' | 'text'; width?: number }> = [
+  const fields: Array<{ key: string; label: string; type: 'number' | 'text'; width?: number; isMoney?: boolean }> = [
     { key: 'birth_date', label: 'Birth Date', type: 'text', width: 130 },
     { key: 'retirement_year', label: 'Retirement Year', type: 'number' },
     { key: 'plan_through_year', label: 'Plan Through Year', type: 'number' },
-    { key: 'gross_salary', label: 'Gross Salary', type: 'number', width: 120 },
+    { key: 'gross_salary', label: 'Gross Salary', type: 'number', width: 120, isMoney: true },
     { key: 'annual_raise_pct', label: 'Annual Raise %', type: 'number' },
     { key: 'glide_path_year', label: 'Glide Path Year', type: 'number' },
-    { key: 'glide_path_amount', label: 'Glide Path Amount', type: 'number', width: 120 },
+    { key: 'glide_path_amount', label: 'Glide Path Amount', type: 'number', width: 120, isMoney: true },
     { key: 'contrib_401k_pct', label: '401k Contrib %', type: 'number' },
     { key: 'contrib_employer_match_pct', label: 'Employer Match %', type: 'number' },
     { key: 'contrib_employer_match_cap', label: 'Employer Match Cap', type: 'number', width: 120 },
-    { key: 'contrib_ira', label: 'IRA Contribution', type: 'number', width: 120 },
-    { key: 'contrib_roth_ira', label: 'Roth IRA Contrib', type: 'number', width: 120 },
-    { key: 'contrib_taxable', label: 'Taxable Contrib', type: 'number', width: 120 },
+    { key: 'contrib_ira', label: 'IRA Contribution', type: 'number', width: 120, isMoney: true },
+    { key: 'contrib_roth_ira', label: 'Roth IRA Contrib', type: 'number', width: 120, isMoney: true },
+    { key: 'contrib_taxable', label: 'Taxable Contrib', type: 'number', width: 120, isMoney: true },
     { key: 'auto_escalation_rate', label: 'Auto Escalation %', type: 'number' },
+    { key: 'rmd_start_age', label: 'RMD Start Age', type: 'number' },
   ];
 
   return (
@@ -52,14 +53,32 @@ export function PersonSection({ person, slotLabel }: Props) {
         {fields.map(f => (
           <div key={f.key} className="person-section__field">
             <label className="person-section__label">{f.label}</label>
-            <input
-              type={f.type === 'number' ? 'number' : 'text'}
-              defaultValue={(person as any)[f.key] ?? ''}
-              onBlur={handleBlur(f.key, f.type)}
-              className={`person-section__input person-section__input--w${f.width ?? 100}`}
-              placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
-              step={f.key.includes('pct') || f.key.includes('rate') ? '0.01' : undefined}
-            />
+            {f.isMoney ? (
+              <span className="person-section__input-wrap">
+                <span className="person-section__dollar">$</span>
+                <input
+                  type="text"
+                  defaultValue={(person as any)[f.key] != null ? (person as any)[f.key].toLocaleString() : ''}
+                  onBlur={e => {
+                    const raw = e.target.value.replace(/,/g, '');
+                    const val = raw === '' ? null : parseFloat(raw);
+                    if (val !== (person as any)[f.key]) save(f.key, val);
+                    if (val != null && !isNaN(val)) e.target.value = val.toLocaleString();
+                  }}
+                  className={`person-section__input person-section__input--w${f.width ?? 100}`}
+                  placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
+                />
+              </span>
+            ) : (
+              <input
+                type={f.type === 'number' ? 'number' : 'text'}
+                defaultValue={(person as any)[f.key] ?? ''}
+                onBlur={handleBlur(f.key, f.type)}
+                className={`person-section__input person-section__input--w${f.width ?? 100}`}
+                placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
+                step={f.key.includes('pct') || f.key.includes('rate') ? '0.01' : undefined}
+              />
+            )}
           </div>
         ))}
       </div>

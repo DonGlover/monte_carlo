@@ -23,10 +23,24 @@ export function SimulationAssumptions() {
     return v;
   }
 
+  // List of sim param keys that should be displayed/entered as percentages
+  const percentFields: string[] = [
+    'equity_mean', 'equity_stddev', 'bond_mean', 'bond_stddev',
+    'inflation_mean', 'inflation_stddev', 'healthcare_inflation_rate',
+    'ss_cola_effectiveness', 'effective_income_tax_rate',
+    'spending_flexibility_pct', 'healthcare_premium_vs_cpi', 'cash_reserve_rate',
+    'pre_retirement_equity_alloc', 'post_retirement_equity_alloc',
+    'ss_taxable_fraction', 'pension_taxable_fraction', 'annuity_taxable_fraction',
+    'capital_gains_rate', 'state_income_tax_rate', 'spending_phasedown_pct',
+  ];
+
   function numBlur(key: string, isAnnotated = false) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
-      const raw = e.target.value;
-      const val = raw === '' ? null : parseFloat(raw);
+      let raw = e.target.value;
+      let val = raw === '' ? null : parseFloat(raw);
+      if (percentFields.includes(key) && val != null) {
+        val = val / 100;
+      }
       const current = getVal(key);
       if (val !== current) {
         if (isAnnotated) {
@@ -48,7 +62,7 @@ export function SimulationAssumptions() {
 
   const sections: Array<{
     title: string;
-    fields: Array<{ key: string; label: string; annotated?: boolean; type?: 'select'; options?: string[]; step?: string; width?: number }>;
+    fields: Array<{ key: string; label: string; annotated?: boolean; type?: 'select'; options?: string[]; step?: string; width?: number; isMoney?: boolean }>;
   }> = [
     {
       title: 'Market Returns',
@@ -65,7 +79,7 @@ export function SimulationAssumptions() {
         { key: 'inflation_mean', label: 'Inflation Mean', annotated: true, step: '0.001' },
         { key: 'inflation_stddev', label: 'Inflation Std Dev', annotated: true, step: '0.001' },
         { key: 'healthcare_inflation_rate', label: 'Healthcare Inflation', annotated: true, step: '0.001' },
-        { key: 'healthcare_premium', label: 'Healthcare Premium', annotated: true, step: '0.001' },
+        { key: 'healthcare_premium', label: 'Healthcare Spending', annotated: true, step: '0.01', isMoney: true },
         { key: 'ss_cola_effectiveness', label: 'SS COLA Effectiveness', annotated: true, step: '0.01' },
       ],
     },
@@ -76,7 +90,7 @@ export function SimulationAssumptions() {
         { key: 'spending_flexibility_pct', label: 'Spending Flexibility %', annotated: true, step: '0.01' },
         { key: 'healthcare_premium_vs_cpi', label: 'Healthcare vs CPI', annotated: true, step: '0.001' },
         { key: 'cash_reserve_rate', label: 'Cash Reserve Rate', annotated: true, step: '0.01' },
-        { key: 'starting_cash_reserve', label: 'Starting Cash Reserve', annotated: true, step: '1000' },
+        { key: 'starting_cash_reserve', label: 'Starting Cash Reserve', annotated: true, step: '1000', isMoney: true },
       ],
     },
     {
@@ -85,8 +99,7 @@ export function SimulationAssumptions() {
         { key: 'pre_retirement_equity_alloc', label: 'Pre-Retire Equity %', step: '0.01' },
         { key: 'post_retirement_equity_alloc', label: 'Post-Retire Equity %', step: '0.01' },
         { key: 'withdrawal_order', label: 'Withdrawal Order', width: 200 },
-        { key: 'rmd_start_age', label: 'RMD Start Age', step: '1' },
-        { key: 'standard_deduction', label: 'Standard Deduction', step: '100', width: 100 },
+        { key: 'standard_deduction', label: 'Standard Deduction', step: '100', width: 100, isMoney: true },
       ],
     },
     {
@@ -140,17 +153,58 @@ export function SimulationAssumptions() {
             {sec.fields.map(f => (
               <div key={f.key} className="sim-assumptions__field">
                 <label className="sim-assumptions__field-label">{f.label}</label>
-                <input
-                  type={f.key === 'withdrawal_order' || f.key === 'inflation_source_historical' ? 'text' : 'number'}
-                  defaultValue={(getVal(f.key) as string | number) ?? ''}
-                  onBlur={
-                    f.key === 'withdrawal_order' || f.key === 'inflation_source_historical'
-                      ? strBlur(f.key)
-                      : numBlur(f.key, f.annotated)
-                  }
-                  className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
-                  step={f.step}
-                />
+                {percentFields.includes(f.key) ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    <input
+                      type="number"
+                      defaultValue={(() => {
+                        const v = getVal(f.key);
+                        if (v == null) return '';
+                        const threeDecimalFields = ['equity_mean', 'bond_mean', 'inflation_mean'];
+                        const decimals = threeDecimalFields.includes(f.key) ? 3 : 2;
+                        return (parseFloat(v as any) * 100).toFixed(decimals);
+                      })()}
+                      onBlur={numBlur(f.key, f.annotated)}
+                      className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
+                      step={f.step ? (parseFloat(f.step) * 100).toString() : undefined}
+                    />
+                    <span style={{ marginLeft: 4, fontWeight: 'bold', color: '#1976d2' }}>%</span>
+                  </span>
+                ) : f.isMoney ? (
+                  <span className="sim-assumptions__input-wrap">
+                    <span className="sim-assumptions__dollar">$</span>
+                    <input
+                      type="text"
+                      defaultValue={
+                        getVal(f.key) === null || getVal(f.key) === undefined
+                          ? ''
+                          : Number(getVal(f.key)).toLocaleString()
+                      }
+                      onBlur={e => {
+                        const raw = e.target.value.replace(/,/g, '');
+                        // If blank, treat as 0 for display
+                        const val = raw === '' ? 0 : parseFloat(raw);
+                        if (val !== getVal(f.key)) numBlur(f.key, f.annotated)({ ...e, target: { ...e.target, value: raw } });
+                        if (!isNaN(val)) e.target.value = val.toLocaleString();
+                        if (raw === '') e.target.value = '0';
+                      }}
+                      className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
+                      style={{ border: 'none', background: 'transparent', paddingLeft: 0 }}
+                    />
+                  </span>
+                ) : (
+                  <input
+                    type={f.key === 'withdrawal_order' || f.key === 'inflation_source_historical' ? 'text' : 'number'}
+                    defaultValue={(getVal(f.key) as string | number) ?? ''}
+                    onBlur={
+                      f.key === 'withdrawal_order' || f.key === 'inflation_source_historical'
+                        ? strBlur(f.key)
+                        : numBlur(f.key, f.annotated)
+                    }
+                    className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
+                    step={f.step}
+                  />
+                )}
               </div>
             ))}
           </div>

@@ -89,6 +89,7 @@ export interface Person {
   contrib_taxable: number;
   auto_escalation_rate: number;
   contrib_target_account_id: number | null;
+  rmd_start_age: number | null;
 }
 
 // 3.3 accounts

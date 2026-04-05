@@ -47,25 +47,52 @@ export function QuickInputsPanel() {
     saveParams({ ...params, [key]: { value: existing.value, note } });
   }
 
+  // List of sim param keys that should be displayed/entered as percentages
+  const percentFields: (keyof SimParams)[] = [
+    'equity_mean', 'equity_stddev', 'bond_mean', 'bond_stddev',
+    'inflation_mean', 'inflation_stddev', 'healthcare_inflation_rate',
+    'ss_cola_effectiveness', 'effective_income_tax_rate',
+    'spending_flexibility_pct', 'healthcare_premium_vs_cpi', 'cash_reserve_rate',
+  ];
+
   function numInput(
     key: keyof SimParams,
     step = '0.01',
     width = 90,
   ) {
     const ann = getAnnotated<number>(key);
+    const isPercent = percentFields.includes(key);
+    // Show as percent (2.5 for .025), limit to 3 decimal places for certain fields
+    let displayValue = ann.value != null && isPercent ? (ann.value * 100) : ann.value ?? '';
+    const threeDecimalFields: (keyof SimParams)[] = ['equity_mean', 'bond_mean', 'inflation_mean'];
+    if (isPercent && ann.value != null) {
+      if (threeDecimalFields.includes(key)) {
+        displayValue = (ann.value * 100).toFixed(3);
+      } else {
+        displayValue = (ann.value * 100).toFixed(2);
+      }
+    }
+    // Step as percent if needed
+    const percentStep = isPercent ? (parseFloat(step) * 100).toString() : step;
     return (
-      <input
-        type="number"
-        defaultValue={ann.value ?? ''}
-        step={step}
-        className={`quick-inputs__input quick-inputs__input--w${width}`}
-        onBlur={e => {
-          const val = parseFloat(e.target.value);
-          if (!isNaN(val) && val !== ann.value) {
-            updateAnnotatedValue(key, val);
-          }
-        }}
-      />
+      <span className="quick-inputs__input-wrap">
+        <input
+          type="number"
+          defaultValue={displayValue}
+          step={percentStep}
+          className={`quick-inputs__input quick-inputs__input--w${width}`}
+          onBlur={e => {
+            let val = parseFloat(e.target.value);
+            if (!isNaN(val)) {
+              if (isPercent) val = val / 100;
+              if (val !== ann.value) {
+                updateAnnotatedValue(key, val);
+              }
+            }
+          }}
+        />
+        {isPercent && <span className="quick-inputs__percent">%</span>}
+      </span>
     );
   }
 

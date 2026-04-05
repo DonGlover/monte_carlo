@@ -1,3 +1,16 @@
+.quick-inputs__input-wrap {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+.quick-inputs__percent {
+  margin-left: 4px;
+  font-size: 14px;
+  color: #1976d2;
+  font-weight: bold;
+  pointer-events: none;
+  user-select: none;
+}
 .quick-inputs {
   background: #fafafa;
   border: 1px solid #e0e0e0;
