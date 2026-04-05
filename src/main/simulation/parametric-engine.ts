@@ -227,6 +227,19 @@ export function runTrialWithReturns(
       }
     }
 
+    // ── Step 2b: RSU deposits ──
+    // RSU deposits are direct contributions to taxable brokerage (column R in spreadsheet)
+    // They are fixed nominal amounts -- no inflation adjustment, not part of fixed income
+    const rsuDeposit = input.rsuDepositsByYear?.[year] ?? 0;
+    if (rsuDeposit > 0) {
+      for (const acct of accounts) {
+        if (acct.accountType === 'taxable') {
+          acct.balance += rsuDeposit;
+          break;
+        }
+      }
+    }
+
     // Real return for spending flexibility trigger
     const realReturn = blendedReturn - inflationRates[t];
 

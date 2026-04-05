@@ -16,6 +16,10 @@ export interface SimulationInput {
   baseSpending: number;        // annual, today's dollars (from budget)
   healthcareSpending: number;  // annual healthcare category total, today's dollars
   taxEngineId: string;
+  rsuDepositsByYear?: Record<number, number>;
+  // Key = calendar year (e.g. 2027), value = net dollar amount deposited to taxable brokerage
+  // These are fixed nominal amounts -- no inflation adjustment, no COLA, not income
+  // They flow directly into the taxable brokerage balance as a contribution
 }
 
 export interface PersonInput {

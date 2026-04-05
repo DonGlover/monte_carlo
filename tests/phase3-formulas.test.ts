@@ -14,28 +14,31 @@ import { FlatRateTaxEngine } from '../src/main/simulation/tax-engine/flat-rate';
 import type { AccountState, PersonInput } from '../src/main/simulation/types';
 
 // ── 12.1 Inflation Index ────────────────────────────────────────────────
+// Note: J[0] = 1 + inflationRates[0] (spreadsheet convention: J2 = 1 + I2)
 
 describe('buildInflationIndex', () => {
-  it('should start at 1.0', () => {
+  it('should start at 1 + first inflation rate (spreadsheet convention)', () => {
     const J = buildInflationIndex([0.03, 0.02]);
-    expect(J[0]).toBe(1.0);
+    expect(J[0]).toBe(1.03);  // J[0] = 1 + 0.03 = 1.03
   });
 
   it('should compound correctly', () => {
     const J = buildInflationIndex([0.03, 0.02, 0.04]);
-    expect(J[1]).toBeCloseTo(1.03, 6);
-    expect(J[2]).toBeCloseTo(1.03 * 1.02, 6);
-    expect(J[3]).toBeCloseTo(1.03 * 1.02 * 1.04, 6);
+    expect(J[0]).toBeCloseTo(1.03, 6);           // 1 + 0.03
+    expect(J[1]).toBeCloseTo(1.03 * 1.02, 6);    // 1.03 * 1.02
+    expect(J[2]).toBeCloseTo(1.03 * 1.02 * 1.04, 6);  // 1.03 * 1.02 * 1.04
   });
 
   it('should handle zero inflation', () => {
     const J = buildInflationIndex([0, 0, 0]);
-    expect(J[3]).toBe(1.0);
+    expect(J[0]).toBe(1.0);   // 1 + 0 = 1
+    expect(J[1]).toBe(1.0);   // 1 * 1 = 1
+    expect(J[2]).toBe(1.0);   // 1 * 1 = 1
   });
 
   it('should handle negative inflation', () => {
     const J = buildInflationIndex([-0.01]);
-    expect(J[1]).toBeCloseTo(0.99, 6);
+    expect(J[0]).toBeCloseTo(0.99, 6);  // 1 + (-0.01) = 0.99
   });
 });
 
@@ -174,8 +177,9 @@ describe('healthcareCost', () => {
 describe('standard deduction indexing', () => {
   it('should grow with inflation index', () => {
     const standardDeductionBase = 35500;
+    // J[0] = 1.03, J[1] = 1.03^2, J[2] = 1.03^3
     const J = buildInflationIndex([0.03, 0.03, 0.03]);
-    const indexed = standardDeductionBase * J[3];
+    const indexed = standardDeductionBase * J[2];  // J[2] = 1.03^3
     expect(indexed).toBeCloseTo(35500 * Math.pow(1.03, 3), 0);
   });
 });
