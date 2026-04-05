@@ -31,7 +31,7 @@ export function AccountCard({ account }: Props) {
   function numBlur(field: string) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? null : parseFloat(e.target.value);
-      if (val !== (account as any)[field]) save(field, val);
+      if (val !== (account as any)[field]) save(field, val as any);
     };
   }
 
@@ -73,9 +73,9 @@ export function AccountCard({ account }: Props) {
                 // Remove commas for parsing
                 const raw = e.target.value.replace(/,/g, '');
                 const val = raw === '' ? null : parseFloat(raw);
-                if (val !== account.balance) save('balance', val);
+                if (val !== account.balance) save('balance', val as any);
                 // Reformat with commas
-                if (!isNaN(val)) e.target.value = val.toLocaleString();
+                if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
               }}
               className="account-card__input"
               step="100"
@@ -106,8 +106,8 @@ export function AccountCard({ account }: Props) {
                   onBlur={e => {
                     const raw = e.target.value.replace(/,/g, '');
                     const val = raw === '' ? null : parseFloat(raw);
-                    if (val !== account.cost_basis) save('cost_basis', val);
-                    if (!isNaN(val)) e.target.value = val.toLocaleString();
+                    if (val !== account.cost_basis) save('cost_basis', val as any);
+                    if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
                   }}
                   className="account-card__input"
                   step="100"

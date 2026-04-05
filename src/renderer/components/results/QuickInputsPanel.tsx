@@ -63,7 +63,7 @@ export function QuickInputsPanel() {
     const ann = getAnnotated<number>(key);
     const isPercent = percentFields.includes(key);
     // Show as percent (2.5 for .025), limit to 3 decimal places for certain fields
-    let displayValue = ann.value != null && isPercent ? (ann.value * 100) : ann.value ?? '';
+    let displayValue: string | number = ann.value != null && isPercent ? (ann.value * 100) : ann.value ?? '';
     const threeDecimalFields: (keyof SimParams)[] = ['equity_mean', 'bond_mean', 'inflation_mean'];
     if (isPercent && ann.value != null) {
       if (threeDecimalFields.includes(key)) {

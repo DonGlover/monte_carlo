@@ -36,7 +36,7 @@ export function IncomeStreamCard({ stream }: Props) {
   function numBlur(field: string) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? null : parseFloat(e.target.value);
-      if (val !== (stream as any)[field]) save(field, val);
+      if (val !== (stream as any)[field]) save(field, val as any);
     };
   }
 
@@ -77,8 +77,8 @@ export function IncomeStreamCard({ stream }: Props) {
               onBlur={e => {
                 const raw = e.target.value.replace(/,/g, '');
                 const val = raw === '' ? null : parseFloat(raw);
-                if (val !== stream.amount) save('amount', val);
-                if (!isNaN(val)) e.target.value = val.toLocaleString();
+                if (val !== stream.amount) save('amount', val as any);
+                if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
               }}
               className="income-stream-card__input"
               step="100"
@@ -139,8 +139,8 @@ export function IncomeStreamCard({ stream }: Props) {
                       onBlur={e => {
                         const raw = e.target.value.replace(/,/g, '');
                         const val = raw === '' ? null : parseFloat(raw);
-                        if (val !== stream.annuity_cost_basis) save('annuity_cost_basis', val);
-                        if (!isNaN(val)) e.target.value = val.toLocaleString();
+                        if (val !== stream.annuity_cost_basis) save('annuity_cost_basis', val as any);
+                        if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
                       }}
                       className="income-stream-card__input"
                       step="100"
