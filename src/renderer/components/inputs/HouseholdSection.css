@@ -14,3 +14,68 @@
 .household-section__toggle-btn--active {
   background: #4285f4; color: #fff; border-color: #4285f4; font-weight: 600;
 }
+
+.household-section__modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.household-section__modal {
+  width: min(460px, calc(100vw - 32px));
+  background: #fff;
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  border: 1px solid #e4e6eb;
+}
+
+.household-section__modal-title {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.household-section__modal-body {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #222;
+}
+
+.household-section__modal-list {
+  margin: 0 0 14px 18px;
+  padding: 0;
+  color: #222;
+  font-size: 14px;
+}
+
+.household-section__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.household-section__modal-btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.household-section__modal-btn--secondary {
+  background: #fff;
+  color: #555;
+  border-color: #d0d0d0;
+}
+
+.household-section__modal-btn--primary {
+  background: #4285f4;
+  color: #fff;
+}

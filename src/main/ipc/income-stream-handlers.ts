@@ -14,12 +14,7 @@ export function registerIncomeStreamHandlers(): void {
 
 
   ipcMain.handle('income_stream:upsert', (_event, data: Record<string, unknown>) => {
-    // Validate input
-    const parsed = IncomeStreamSchema.safeParse(data);
-    if (!parsed.success) {
-      throw new Error('Invalid income stream data: ' + parsed.error.message);
-    }
-    const { id, scenario_id, person_id, type } = data;
+    const { id } = data;
 
     const allowed = [
       'type', 'label', 'amount', 'start_year', 'end_year',
@@ -37,6 +32,13 @@ export function registerIncomeStreamHandlers(): void {
       db.prepare(`UPDATE income_streams SET ${sets} WHERE id = ?`).run(...values, id);
       return id;
     } else {
+      // Validate input for inserts
+      const parsed = IncomeStreamSchema.safeParse(data);
+      if (!parsed.success) {
+        throw new Error('Invalid income stream data: ' + parsed.error.message);
+      }
+      const { scenario_id, person_id, type } = parsed.data;
+
       if (!scenario_id || !type) {
         throw new Error('scenario_id and type required for new income stream');
       }
@@ -55,14 +57,14 @@ export function registerIncomeStreamHandlers(): void {
           scenario_id,
           person_id ?? null,
           type,
-          data.label ?? null,
-          data.amount ?? null,
-          data.start_year ?? null,
-          data.end_year ?? null,
-          data.survivor_pct ?? null,
-          data.annuity_type ?? null,
-          data.annuity_cost_basis ?? null,
-          data.annuity_expected_return ?? null,
+          parsed.data.label ?? null,
+          parsed.data.amount ?? null,
+          parsed.data.start_year ?? null,
+          parsed.data.end_year ?? null,
+          parsed.data.survivor_pct ?? null,
+          parsed.data.annuity_type ?? null,
+          parsed.data.annuity_cost_basis ?? null,
+          parsed.data.annuity_expected_return ?? null,
           maxOrder.next,
         );
       return result.lastInsertRowid as number;

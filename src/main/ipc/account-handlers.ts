@@ -14,12 +14,7 @@ export function registerAccountHandlers(): void {
 
 
   ipcMain.handle('account:upsert', (_event, data: Record<string, unknown>) => {
-    // Validate input
-    const parsed = AccountSchema.safeParse(data);
-    if (!parsed.success) {
-      throw new Error('Invalid account data: ' + parsed.error.message);
-    }
-    const { id, person_id, scenario_id, account_type, label, balance, equity_alloc_pct, cost_basis, sort_order } = data;
+    const { id } = data;
 
     if (id) {
       const allowed = ['account_type', 'label', 'balance', 'equity_alloc_pct', 'cost_basis', 'sort_order'];
@@ -31,6 +26,13 @@ export function registerAccountHandlers(): void {
       db.prepare(`UPDATE accounts SET ${sets} WHERE id = ?`).run(...values, id);
       return id;
     } else {
+      // Validate input for inserts
+      const parsed = AccountSchema.safeParse(data);
+      if (!parsed.success) {
+        throw new Error('Invalid account data: ' + parsed.error.message);
+      }
+      const { person_id, scenario_id, account_type, label, balance, equity_alloc_pct, cost_basis, sort_order } = parsed.data;
+
       if (!person_id || !scenario_id || !account_type) {
         throw new Error('person_id, scenario_id, and account_type required for new account');
       }

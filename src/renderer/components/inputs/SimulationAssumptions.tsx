@@ -99,7 +99,6 @@ export function SimulationAssumptions() {
         { key: 'pre_retirement_equity_alloc', label: 'Pre-Retire Equity %', step: '0.01' },
         { key: 'post_retirement_equity_alloc', label: 'Post-Retire Equity %', step: '0.01' },
         { key: 'withdrawal_order', label: 'Withdrawal Order', width: 200 },
-        { key: 'standard_deduction', label: 'Standard Deduction', step: '100', width: 100, isMoney: true },
       ],
     },
     {

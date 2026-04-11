@@ -14,12 +14,7 @@ export function registerStockLotHandlers(): void {
 
 
   ipcMain.handle('stock_lot:upsert', (_event, data: Record<string, unknown>) => {
-    // Validate input
-    const parsed = StockLotSchema.safeParse(data);
-    if (!parsed.success) {
-      throw new Error('Invalid stock lot data: ' + parsed.error.message);
-    }
-    const { id, scenario_id, lot_type } = data;
+    const { id } = data;
 
     const allowed = [
       'lot_type', 'acquisition_date', 'vest_date', 'shares',
@@ -36,6 +31,13 @@ export function registerStockLotHandlers(): void {
       db.prepare(`UPDATE stock_lots SET ${sets} WHERE id = ?`).run(...values, id);
       return id;
     } else {
+      // Validate input for inserts
+      const parsed = StockLotSchema.safeParse(data);
+      if (!parsed.success) {
+        throw new Error('Invalid stock lot data: ' + parsed.error.message);
+      }
+      const { scenario_id, lot_type } = parsed.data;
+
       if (!scenario_id || !lot_type) {
         throw new Error('scenario_id and lot_type required for new stock lot');
       }
@@ -53,14 +55,14 @@ export function registerStockLotHandlers(): void {
         .run(
           scenario_id,
           lot_type,
-          data.acquisition_date ?? null,
-          data.vest_date ?? null,
-          data.shares ?? null,
-          data.cost_basis_per_share ?? null,
-          data.assumed_price ?? null,
-          data.sale_year ?? null,
-          data.withholding_pct ?? null,
-          data.loss_carryforward ?? null,
+          parsed.data.acquisition_date ?? null,
+          parsed.data.vest_date ?? null,
+          parsed.data.shares ?? null,
+          parsed.data.cost_basis_per_share ?? null,
+          parsed.data.assumed_price ?? null,
+          parsed.data.sale_year ?? null,
+          parsed.data.withholding_pct ?? null,
+          parsed.data.loss_carryforward ?? null,
           maxOrder.next,
         );
       return result.lastInsertRowid as number;

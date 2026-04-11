@@ -14,12 +14,7 @@ export function registerBudgetItemHandlers(): void {
 
 
   ipcMain.handle('budget_item:upsert', (_event, data: Record<string, unknown>) => {
-    // Validate input
-    const parsed = BudgetItemSchema.safeParse(data);
-    if (!parsed.success) {
-      throw new Error('Invalid budget item data: ' + parsed.error.message);
-    }
-    const { id, scenario_id, category } = data;
+    const { id } = data;
 
     const allowed = [
       'category', 'label', 'amount_targeted', 'amount_fallback',
@@ -35,6 +30,13 @@ export function registerBudgetItemHandlers(): void {
       db.prepare(`UPDATE budget_items SET ${sets} WHERE id = ?`).run(...values, id);
       return id;
     } else {
+      // Validate input for inserts
+      const parsed = BudgetItemSchema.safeParse(data);
+      if (!parsed.success) {
+        throw new Error('Invalid budget item data: ' + parsed.error.message);
+      }
+      const { scenario_id, category } = parsed.data;
+
       if (!scenario_id || !category) {
         throw new Error('scenario_id and category required for new budget item');
       }
@@ -50,8 +52,8 @@ export function registerBudgetItemHandlers(): void {
         .run(
           scenario_id,
           category,
-          data.label ?? null,
-          data.notes ?? null,
+          parsed.data.label ?? null,
+          parsed.data.notes ?? null,
           maxOrder.next,
         );
       return result.lastInsertRowid as number;
