@@ -18,10 +18,11 @@
 10. [Running a Simulation](#10-running-a-simulation)
 11. [Understanding Results](#11-understanding-results)
 12. [Keyboard Shortcuts](#12-keyboard-shortcuts)
-13. [Importing a Scenario from JSON](#13-importing-a-scenario-from-json)
-14. [Resetting the Application](#14-resetting-the-application)
-15. [Key Concepts and Modeling Decisions](#15-key-concepts-and-modeling-decisions)
-16. [Common Interpretation Mistakes](#16-common-interpretation-mistakes)
+13. [Resetting the Application](#13-resetting-the-application)
+14. [Key Concepts and Modeling Decisions](#14-key-concepts-and-modeling-decisions)
+15. [Common Interpretation Mistakes](#15-common-interpretation-mistakes)
+
+- [Appendix A: Importing a Scenario from JSON](#appendix-a-importing-a-scenario-from-json)
 
 ---
 
@@ -39,10 +40,12 @@ All data is stored locally on your machine in a SQLite database. There is no clo
 
 ## 2. Getting Started
 
-On first launch, the app shows an empty state with no scenarios. From here you can:
+On first launch, the app creates its database automatically at `%APPDATA%\monte_carlo\monte-carlo.db` and opens to an empty state with no scenarios.
+
+From here you can:
 
 - **Create your first scenario** — click **+ New Scenario** or use `Ctrl+N`.
-- **Import an existing scenario** — click **Import from File** to load a JSON file (see [Section 13](#13-importing-a-scenario-from-json)).
+- **Import an existing scenario** — click **Import from File** to load a JSON file (see [Appendix A](#appendix-a-importing-a-scenario-from-json)).
 
 A scenario is a complete, self-contained model of a household: its people, accounts, income streams, budget, and simulation assumptions. You can have multiple scenarios and switch between them freely.
 
@@ -481,20 +484,7 @@ If the parametric and historical engines produce materially different success ra
 
 ---
 
-## 13. Importing a Scenario from JSON
-
-If you have a scenario in the standard JSON format (e.g., exported from a spreadsheet or another tool), you can import it directly:
-
-1. Click **Import from File** in the sidebar.
-2. Select a `.json` file.
-3. A preview dialog shows what will be imported: scenario name, household type, number of persons and accounts, total account balance, number of income streams, monthly budget total, and number of stock lots.
-4. Click **Import** to create the scenario and navigate to its Inputs tab, or **Cancel** to abort.
-
-The JSON file must contain the following top-level keys: `scenario`, `persons`, `accounts`, `income_streams`, `budget_items`, `stock_lots`. Budget amounts must already be in monthly values.
-
----
-
-## 14. Resetting the Application
+## 13. Resetting the Application
 
 **Reset Application** wipes all scenarios and data from the database. Use this to start completely fresh.
 
@@ -511,7 +501,7 @@ The app will show the empty state after reset. Your backup file is retained and 
 
 ---
 
-## 15. Key Concepts and Modeling Decisions
+## 14. Key Concepts and Modeling Decisions
 
 ### What the simulation models
 
@@ -554,7 +544,7 @@ All data lives in a single SQLite file on your local machine. The default locati
 
 ---
 
-## 16. Common Interpretation Mistakes
+## 15. Common Interpretation Mistakes
 
 ### Fixating on the success rate headline
 
@@ -575,3 +565,176 @@ The default healthcare inflation rate of 6.5% is not conservative — it is hist
 ### Misreading spending tiers
 
 The three spending tiers (Targeted, Fallback, Lean) are inputs you define, not automatic protection. The simulation uses whichever tier you select as active — it does not automatically switch to Fallback if the portfolio underperforms. The spending flexibility parameter handles in-year reductions within the active tier. If you want to model a scenario where the household commits to Fallback spending from the start, select Fallback as the active tier before running.
+
+---
+
+## Appendix A: Importing a Scenario from JSON
+
+The **Import from File** button in the sidebar accepts a JSON file that pre-populates a complete scenario. There is no export feature in the app — this path is intended for power users who want to programmatically populate a scenario (for example, from a spreadsheet or a script).
+
+### How to import
+
+1. Click **Import from File** in the sidebar.
+2. Select a `.json` file.
+3. A preview dialog shows the scenario name, household type, person count, total account balance, income stream count, monthly budget total, and stock lot count.
+4. Click **Import** to create the scenario and navigate to its Inputs tab, or **Cancel** to abort.
+
+### Required top-level structure
+
+```json
+{
+  "budget_amounts_unit": "monthly",
+  "scenario": { ... },
+  "persons": [ ... ],
+  "accounts": [ ... ],
+  "income_streams": [ ... ],
+  "budget_items": [ ... ],
+  "stock_lots": [ ... ]
+}
+```
+
+`budget_amounts_unit` must be present and set to `"monthly"`. All budget amounts in `budget_items` must be monthly values; the app stores them as-is without multiplication.
+
+---
+
+### `scenario` object
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | Scenario label displayed in the sidebar |
+| `household_type` | string | `"Single"` or `"Couple"` |
+| `current_year` | integer | Starting year for the simulation projection |
+| `active_budget_tier` | string | `"targeted"`, `"fallback"`, or `"lean"` |
+| `tax_engine_id` | string | `"flat_rate"` (only supported value) |
+| `notes` | string \| null | Optional free-text notes |
+| `sim_params` | object | Simulation parameters — see below |
+
+**`sim_params` fields** (all numeric unless noted):
+
+| Field | Example | Description |
+|---|---|---|
+| `equity_mean` | `0.07` | Mean annual equity return |
+| `equity_stddev` | `0.15` | Std dev of equity return |
+| `bond_mean` | `0.035` | Mean annual bond return |
+| `bond_stddev` | `0.06` | Std dev of bond return |
+| `inflation_mean` | `0.035` | Mean annual inflation |
+| `inflation_stddev` | `0.015` | Std dev of inflation |
+| `healthcare_inflation_rate` | `0.065` | Healthcare-specific inflation rate |
+| `healthcare_premium` | `18000` | Annual healthcare premium in today's dollars |
+| `ss_cola_effectiveness` | `0.85` | Fraction of CPI applied to SS COLA |
+| `effective_income_tax_rate` | `0.16` | Flat effective federal income tax rate |
+| `state_income_tax_rate` | `0.0` | Flat state income tax rate |
+| `standard_deduction` | `35500` | Annual standard deduction |
+| `capital_gains_rate` | `0.15` | Flat capital gains tax rate |
+| `ss_taxable_fraction` | `0.85` | Fraction of SS income that is taxable |
+| `spending_flexibility_pct` | `0.15` | Max spending reduction in a bad year |
+| `spending_phasedown_year` | `2040` | Year spending begins to step down (or null) |
+| `spending_phasedown_pct` | `0.15` | Fraction to reduce spending at phase-down year |
+| `healthcare_premium_vs_cpi` | `0.025` | Historical engine: healthcare premium excess over CPI |
+| `cash_reserve_enabled` | `true` | Whether the cash reserve is active |
+| `cash_reserve_rate` | `0.02` | Cash reserve interest rate |
+| `starting_cash_reserve` | `0` | Starting cash reserve balance |
+| `pre_retirement_equity_alloc` | `0.80` | Equity allocation before retirement |
+| `post_retirement_equity_alloc` | `0.60` | Default equity allocation after retirement |
+| `withdrawal_order` | `"taxable_traditional_roth"` | Only supported value |
+| `trial_count` | `1000` | Number of simulation trials |
+| `bootstrap_block_length` | `5` | Historical engine block size in years |
+| `random_seed` | `null` | Integer seed for reproducibility, or null |
+| `inflation_source_historical` | `"historical"` | `"historical"` or `"parametric"` |
+
+Each `sim_params` field can be either a plain value or an annotated object `{ "value": 0.07, "note": "Vanguard 10-yr forecast" }`. Both forms are accepted.
+
+---
+
+### `persons` array
+
+One object per person. Couples have two entries with `slot` 1 and 2.
+
+| Field | Type | Notes |
+|---|---|---|
+| `slot` | integer | `1` or `2` |
+| `birth_date` | string | ISO 8601 date: `"YYYY-MM-DD"` |
+| `retirement_year` | integer | Year employment income ends |
+| `plan_through_year` | integer | End of simulation horizon |
+| `gross_salary` | number | Current annual gross salary |
+| `annual_raise_pct` | number | e.g. `0.03` for 3% |
+| `glide_path_year` | integer \| null | Year income begins stepping down |
+| `glide_path_amount` | number \| null | Salary at glide path year |
+| `contrib_401k_pct` | number | Employee 401k deferral rate |
+| `contrib_employer_match_pct` | number | Employer match rate |
+| `contrib_employer_match_cap` | number | Salary % cap on employer match |
+| `contrib_ira` | number | Annual traditional IRA contribution |
+| `contrib_roth_ira` | number | Annual Roth IRA contribution |
+| `contrib_taxable` | number | Annual taxable brokerage contribution |
+| `auto_escalation_rate` | number | Annual auto-increase to 401k deferral |
+
+---
+
+### `accounts` array
+
+| Field | Type | Notes |
+|---|---|---|
+| `person_slot` | integer | Must match a `slot` value in `persons` |
+| `account_type` | string | `"401k"`, `"ira"`, `"roth_401k"`, `"roth_ira"`, or `"taxable"` |
+| `label` | string | Display name, e.g. `"Fidelity 401k"` |
+| `balance` | number | Current balance in dollars |
+| `equity_alloc_pct` | number \| null | Per-account override; null inherits scenario default |
+| `cost_basis` | number \| null | Taxable accounts only |
+| `sort_order` | integer | Withdrawal order within account type group |
+
+---
+
+### `income_streams` array
+
+| Field | Type | Notes |
+|---|---|---|
+| `person_slot` | integer | Must match a `slot` value in `persons` |
+| `type` | string | `"ss"`, `"pension"`, `"annuity"`, or `"other"` |
+| `label` | string | Display name |
+| `amount` | number | Annual amount in today's dollars |
+| `start_year` | integer | Year payments begin |
+| `end_year` | integer \| null | Year payments end; null = lifetime |
+| `has_cola` | integer | `1` or `0` |
+| `cola_effectiveness` | number | e.g. `0.85` |
+| `survivor_pct` | number \| null | Annuity only: fraction continuing to surviving spouse |
+| `annuity_type` | string \| null | `"qualified"`, `"non_qualified"`, or `"roth"` |
+| `annuity_cost_basis` | number \| null | Non-qualified only |
+| `annuity_expected_return` | number \| null | Non-qualified only; null = auto-calculated |
+| `annuity_basis_recovered` | number | Running recovered basis; typically `0` on import |
+| `sort_order` | integer | Display order |
+
+---
+
+### `budget_items` array
+
+All amounts are **monthly**.
+
+| Field | Type | Notes |
+|---|---|---|
+| `category` | string | `"essentials"`, `"healthcare"`, `"discretionary"`, or `"giving"` |
+| `label` | string | Line item name |
+| `amount_targeted` | number | Monthly amount for the Targeted tier |
+| `amount_fallback` | number | Monthly amount for the Fallback tier |
+| `amount_lean` | number | Monthly amount for the Lean tier |
+| `notes` | string \| null | Optional notes |
+| `sort_order` | integer | Display order within category |
+
+---
+
+### `stock_lots` array
+
+Use `lot_type: "vested"` for shares already vested and `lot_type: "unvested"` for future vests. Fields not applicable to a lot type should be `null`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `lot_type` | string | `"vested"` or `"unvested"` |
+| `acquisition_date` | string \| null | Vested lots: ISO 8601 date |
+| `vest_date` | string \| null | Unvested lots: ISO 8601 date |
+| `shares` | number | Number of shares |
+| `cost_basis_per_share` | number \| null | Vested lots only |
+| `assumed_price` | number | Expected price per share |
+| `sale_year` | integer \| null | Vested lots: planned liquidation year |
+| `withholding_pct` | number \| null | Unvested lots: tax withholding rate |
+| `sell_on_vest` | integer | Unvested lots: `1` to auto-sell, `0` to hold |
+| `loss_carryforward` | number \| null | Capital loss to offset this lot's gain |
+| `sort_order` | integer | Display order |
