@@ -498,7 +498,7 @@ The JSON file must contain the following top-level keys: `scenario`, `persons`, 
 
 **Reset Application** wipes all scenarios and data from the database. Use this to start completely fresh.
 
-**This operation is destructive.** Before wiping, the app automatically archives your current database to a timestamped backup file (`monte-carlo-backup-YYYY-MM-DD.db`) in the same directory as the live database. The success message shows the full path to the backup file.
+**This operation is destructive.** Before wiping, the app automatically archives your current database to a timestamped backup file (`monte-carlo-backup-YYYY-MM-DD-HH-MM-SS.db`) in the same directory as the live database. The success message shows the full path to the backup file.
 
 To proceed:
 
@@ -507,7 +507,7 @@ To proceed:
 3. Type `RESET` in the confirmation field.
 4. Click **Reset**.
 
-The app will show the empty state after reset. Your backup file is retained and can be manually restored by replacing the live database file.
+The app will show the empty state after reset. Your backup file is retained and can be manually restored by replacing the live database file (`%APPDATA%\monte_carlo\monte-carlo.db`).
 
 ---
 
@@ -550,7 +550,7 @@ The COLA formula is applied as an exponent on the cumulative inflation ratio, no
 
 ### Data storage
 
-All data lives in a single SQLite file on your local machine. The default location is in your Windows user data directory (`%APPDATA%\monte-carlo`). No data is ever sent to a server.
+All data lives in a single SQLite file on your local machine. The default location is `%APPDATA%\monte_carlo\monte-carlo.db`. No data is ever sent to a server.
 
 ---
 

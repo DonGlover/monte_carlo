@@ -40,14 +40,27 @@ function formatAxis(value: number): string {
 
 export function OutcomeDistributionChart({ parametricTrials, historicalTrials }: OutcomeDistributionChartProps) {
   const data = useMemo(() => {
-    const allBalances: number[] = [];
-    if (parametricTrials) allBalances.push(...parametricTrials.map(t => t.final_balance));
-    if (historicalTrials) allBalances.push(...historicalTrials.map(t => t.final_balance));
+    // Avoid spread/Math.min|max on large arrays — both use Function.apply internally
+    // which overflows the call stack at high trial counts (e.g. 500k).
+    let globalMin = Infinity;
+    let globalMax = -Infinity;
+    if (parametricTrials) {
+      for (const t of parametricTrials) {
+        if (t.final_balance < globalMin) globalMin = t.final_balance;
+        if (t.final_balance > globalMax) globalMax = t.final_balance;
+      }
+    }
+    if (historicalTrials) {
+      for (const t of historicalTrials) {
+        if (t.final_balance < globalMin) globalMin = t.final_balance;
+        if (t.final_balance > globalMax) globalMax = t.final_balance;
+      }
+    }
 
-    if (allBalances.length === 0) return [];
+    if (!isFinite(globalMin)) return [];
 
-    const min = Math.min(...allBalances);
-    const max = Math.max(...allBalances);
+    const min = globalMin;
+    const max = globalMax;
     const range = max - min || 1;
     const binWidth = range / BIN_COUNT;
 

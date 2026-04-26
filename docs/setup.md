@@ -33,13 +33,15 @@ npm run make
 
 ## 6. Troubleshooting
 - If you see thousands of untracked files, ensure your `.gitignore` matches the project template.
-- If you have issues with native modules (e.g., `better-sqlite3`), try:
+- If you have issues with native modules (e.g., `better-sqlite3`), rebuild against Electron's Node ABI (not the system Node):
   ```
-  npm rebuild
+  npx @electron/rebuild
   ```
+  Do **not** use `npm rebuild` — it targets the wrong ABI and will not fix the issue.
 
 ## 7. Additional Notes
-- The SQLite database is created automatically in your user data directory.
+- The SQLite database is created automatically at `%APPDATA%\monte_carlo\monte-carlo.db`.
+- The repo contains both `forge.config.js` and `forge.config.ts`. The `.js` file takes priority and is the one that is actually used by Electron Forge. If you need to change the Forge configuration, edit `forge.config.js` — changes to the `.ts` file are silently ignored.
 - For Windows installer, see the packaging section in the implementation plan.
 
 ---

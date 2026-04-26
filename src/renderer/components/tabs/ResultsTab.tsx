@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 // --- Simulation Run Controls (moved from RunTab) ---
 import type { SimParams } from '../../types/models';
 // --- End Simulation Run Controls ---
@@ -36,17 +36,20 @@ export function ResultsTab() {
   const [progress, setProgress] = useState<{ completedTrials: number; totalTrials: number } | null>(null);
   const [lastRunId, setLastRunId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [warnings, setWarnings] = useState<string[]>([]);
   // --- End simulation run controls ---
   const [runs, setRuns] = useState<SimulationRun[]>([]);
   const [selectedRun, setSelectedRun] = useState<SimulationRun | null>(null);
   const [parametricTrials, setParametricTrials] = useState<TrialResult[] | null>(null);
   const [historicalTrials, setHistoricalTrials] = useState<TrialResult[] | null>(null);
   const [selectedTrials, setSelectedTrials] = useState<TrialResult[] | null>(null);
+  const runningRef = useRef(false);
+  const lastProgressPctRef = useRef(-1);
+  const pendingProgressRef = useRef<{ completedTrials: number; totalTrials: number } | null>(null);
+  const progressRafRef = useRef<number | null>(null);
 
-  // Build pre-run warnings
-  useEffect(() => {
-    if (!scenario) return;
+  // Build pre-run warnings as derived data instead of effect-driven state.
+  const warnings = useMemo(() => {
+    if (!scenario) return [] as string[];
     const w: string[] = [];
     const tier = scenario.active_budget_tier;
     const amountKey = `amount_${tier}` as 'amount_targeted' | 'amount_fallback' | 'amount_lean';
@@ -60,21 +63,66 @@ export function ResultsTab() {
     if (scenario.accounts.length === 0) {
       w.push('No accounts configured. Add at least one account on the Inputs tab.');
     }
-    setWarnings(w);
+    return w;
   }, [scenario]);
 
-  // Listen for progress events
   useEffect(() => {
-    if (!running) return;
-    const cleanup = api.onSimulationProgress((p) => {
-      setProgress(p);
-    });
-    return cleanup;
+    runningRef.current = running;
+    if (!running) {
+      lastProgressPctRef.current = -1;
+      pendingProgressRef.current = null;
+      if (progressRafRef.current !== null) {
+        window.cancelAnimationFrame(progressRafRef.current);
+        progressRafRef.current = null;
+      }
+    }
   }, [running]);
+
+  // Listen for progress events (single subscription).
+  // Gate updates by running state and displayed percentage to avoid callback churn.
+  useEffect(() => {
+    const flushProgress = () => {
+      progressRafRef.current = null;
+      if (!runningRef.current) return;
+
+      const p = pendingProgressRef.current;
+      if (!p) return;
+
+      const pct = p.totalTrials > 0 ? Math.round((p.completedTrials / p.totalTrials) * 100) : 0;
+      if (pct !== lastProgressPctRef.current) {
+        lastProgressPctRef.current = pct;
+        setProgress(prev => {
+          if (prev && prev.completedTrials === p.completedTrials && prev.totalTrials === p.totalTrials) {
+            return prev;
+          }
+          return p;
+        });
+      }
+    };
+
+    const cleanup = api.onSimulationProgress((p) => {
+      if (!runningRef.current) return;
+      pendingProgressRef.current = p;
+      if (progressRafRef.current === null) {
+        progressRafRef.current = window.requestAnimationFrame(flushProgress);
+      }
+    });
+
+    return () => {
+      cleanup();
+      if (progressRafRef.current !== null) {
+        window.cancelAnimationFrame(progressRafRef.current);
+        progressRafRef.current = null;
+      }
+    };
+  }, []);
 
   const handleRun = useCallback(async () => {
     if (!scenario) return;
     setRunning(true);
+    runningRef.current = true;
+    lastProgressPctRef.current = -1;
+    pendingProgressRef.current = null;
     setError(null);
     setProgress(null);
     setLastRunId(null);
@@ -89,6 +137,8 @@ export function ResultsTab() {
       setError((err && (err as any).message) || 'Simulation failed');
     } finally {
       setRunning(false);
+      runningRef.current = false;
+      pendingProgressRef.current = null;
       setProgress(null);
     }
   }, [scenario, engine, note]);
@@ -99,8 +149,15 @@ export function ResultsTab() {
     if (!scenario) return;
     const data = await api.simulationRuns(scenario.id);
     setRuns(data);
-    if (data.length > 0) setSelectedRun(data[0]); // most recent
-  }, [scenario?.id]);
+    setSelectedRun(prev => {
+      if (data.length === 0) return null;
+      if (prev && data.some(run => run.id === prev.id)) {
+        const same = data.find(run => run.id === prev.id);
+        return same ?? data[0];
+      }
+      return data[0];
+    });
+  }, [scenario]);
 
   useEffect(() => {
     loadRuns();
@@ -108,26 +165,51 @@ export function ResultsTab() {
 
   // Load trial data for the latest run of each engine type (for outcome distribution)
   useEffect(() => {
-    if (!runs.length) return;
+    if (!runs.length) {
+      setParametricTrials(null);
+      setHistoricalTrials(null);
+      return;
+    }
+
     const latestP = runs.find(r => r.engine === 'parametric');
     const latestH = runs.find(r => r.engine === 'historical');
+    let cancelled = false;
 
     if (latestP) {
-      api.simulationTrials(latestP.id).then(setParametricTrials);
+      api.simulationTrials(latestP.id).then((trials) => {
+        if (!cancelled) setParametricTrials(trials);
+      });
     } else {
       setParametricTrials(null);
     }
     if (latestH) {
-      api.simulationTrials(latestH.id).then(setHistoricalTrials);
+      api.simulationTrials(latestH.id).then((trials) => {
+        if (!cancelled) setHistoricalTrials(trials);
+      });
     } else {
       setHistoricalTrials(null);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [runs]);
 
   // Load trial data for the selected run (for failure timing)
   useEffect(() => {
-    if (!selectedRun) { setSelectedTrials(null); return; }
-    api.simulationTrials(selectedRun.id).then(setSelectedTrials);
+    if (!selectedRun) {
+      setSelectedTrials(null);
+      return;
+    }
+
+    let cancelled = false;
+    api.simulationTrials(selectedRun.id).then((trials) => {
+      if (!cancelled) setSelectedTrials(trials);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedRun?.id]);
 
   if (!scenario) return null;
