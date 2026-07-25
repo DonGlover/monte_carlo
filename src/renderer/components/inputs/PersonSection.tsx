@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { Person } from '../../types/models';
@@ -27,7 +27,7 @@ interface Props {
 }
 
 export function PersonSection({ person, slotLabel }: Props) {
-  const [rmdError, setRmdError] = React.useState<string | null>(null);
+  const [rmdError, setRmdError] = useState<string | null>(null);
   const { selectScenario, state } = useScenario();
   const { validate, getError, getWarning } = useFieldValidation();
 
