@@ -38,7 +38,6 @@ export function SimulationAssumptions() {
 
   function numBlur(key: string, isAnnotated = false) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
-      alert(`onBlur fired for ${key}`);
       let raw = e.target.value;
       let displayVal = raw === '' ? null : parseFloat(raw);
 
@@ -47,12 +46,17 @@ export function SimulationAssumptions() {
       let isValid = true;
       if (displayVal !== null) {
         isValid = validate(key, displayVal);
-        alert(`Validation: ${key}=${displayVal}, valid=${isValid}`);
       }
 
       // Only proceed with save if validation passed (no hard limit errors)
       if (!isValid) {
-        alert(`BLOCKED: Cannot save ${key} - validation error`);
+        // Reset input to saved value to show rejection
+        const savedVal = getVal(key);
+        if (savedVal != null && percentFields.includes(key)) {
+          e.target.value = (parseFloat(savedVal as any) * 100).toFixed(2);
+        } else if (savedVal != null) {
+          e.target.value = String(savedVal);
+        }
         return; // Hard limit error, don't save
       }
 
@@ -171,7 +175,7 @@ export function SimulationAssumptions() {
           <div className="sim-assumptions__sub-heading">{sec.title}</div>
           <div className="sim-assumptions__grid">
             {sec.fields.map(f => (
-              <div key={f.key} className="sim-assumptions__field">
+              <div key={`${scenario.id}-${f.key}`} className="sim-assumptions__field">
                 <label className="sim-assumptions__field-label">{f.label}</label>
                 {percentFields.includes(f.key) ? (
                   <div>
@@ -195,12 +199,30 @@ export function SimulationAssumptions() {
                       <span style={{ marginLeft: 4, fontWeight: 'bold', color: '#1976d2' }}>%</span>
                     </span>
                     {getError(f.key) && (
-                      <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
-                        {getError(f.key)}
+                      <div style={{
+                        color: '#dc3545',
+                        fontSize: '11px',
+                        marginTop: '2px',
+                        fontWeight: 'bold',
+                        backgroundColor: '#ffe0e0',
+                        padding: '4px 6px',
+                        borderRadius: '3px',
+                        border: '1px solid #dc3545'
+                      }}>
+                        ❌ {getError(f.key)}
                       </div>
                     )}
                     {getWarning(f.key) && (
-                      <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                      <div style={{
+                        color: '#ff9800',
+                        fontSize: '11px',
+                        marginTop: '2px',
+                        fontWeight: 'bold',
+                        backgroundColor: '#fff5e6',
+                        padding: '4px 6px',
+                        borderRadius: '3px',
+                        border: '1px solid #ff9800'
+                      }}>
                         {getWarning(f.key)}
                       </div>
                     )}
@@ -229,12 +251,30 @@ export function SimulationAssumptions() {
                       />
                     </span>
                     {getError(f.key) && (
-                      <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
-                        {getError(f.key)}
+                      <div style={{
+                        color: '#dc3545',
+                        fontSize: '11px',
+                        marginTop: '2px',
+                        fontWeight: 'bold',
+                        backgroundColor: '#ffe0e0',
+                        padding: '4px 6px',
+                        borderRadius: '3px',
+                        border: '1px solid #dc3545'
+                      }}>
+                        ❌ {getError(f.key)}
                       </div>
                     )}
                     {getWarning(f.key) && (
-                      <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                      <div style={{
+                        color: '#ff9800',
+                        fontSize: '11px',
+                        marginTop: '2px',
+                        fontWeight: 'bold',
+                        backgroundColor: '#fff5e6',
+                        padding: '4px 6px',
+                        borderRadius: '3px',
+                        border: '1px solid #ff9800'
+                      }}>
                         {getWarning(f.key)}
                       </div>
                     )}
