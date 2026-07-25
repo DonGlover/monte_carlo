@@ -15,6 +15,8 @@ export interface SimulationInput {
   incomeStreams: IncomeStreamInput[];
   baseSpending: number;        // annual, today's dollars (from budget)
   healthcareSpending: number;  // annual healthcare category total, today's dollars
+  baseSpendingTotal?: number;   // New: same as baseSpending, for clarity
+  healthcareSpendingTotal?: number; // New: same as healthcareSpending, for clarity
   taxEngineId: string;
   rsuDepositsByYear?: Record<number, number>;
   // Key = calendar year (e.g. 2027), value = net dollar amount deposited to taxable brokerage
@@ -92,6 +94,7 @@ export interface IncomeStreamState {
   endYear: number | null;
   hasCola: boolean;
   colaEffectiveness: number;
+  survivorPct: number | null;
   annuityType: 'qualified' | 'non_qualified' | 'roth' | null;
   annuityCostBasis: number | null;
   annuityExpectedReturn: number | null;

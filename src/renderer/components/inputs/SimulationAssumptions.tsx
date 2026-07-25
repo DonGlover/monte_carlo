@@ -112,8 +112,9 @@ export function SimulationAssumptions() {
       ],
     },
     {
-      title: 'Spending Phase-Down',
+      title: 'Spending',
       fields: [
+        { key: 'spending_start_year', label: 'Spending Start Year', step: '1' },
         { key: 'spending_phasedown_year', label: 'Phase-Down Year', step: '1' },
         { key: 'spending_phasedown_pct', label: 'Phase-Down %', step: '0.01' },
       ],

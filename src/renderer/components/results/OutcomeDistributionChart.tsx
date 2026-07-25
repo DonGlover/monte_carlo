@@ -6,12 +6,15 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, Legend,
   ResponsiveContainer, CartesianGrid,
 } from 'recharts';
-import type { TrialResult } from '../../types/models';
+import type { SimulationRun, TrialResult } from '../../types/models';
 import './OutcomeDistributionChart.css';
 
 interface OutcomeDistributionChartProps {
-  parametricTrials: TrialResult[] | null;
-  historicalTrials: TrialResult[] | null;
+  run?: SimulationRun & { trials?: TrialResult[] }; // Optional for print view
+  parametricTrials?: TrialResult[] | null;
+  historicalTrials?: TrialResult[] | null;
+  width?: number; // Fixed width for print mode
+  height?: number; // Fixed height for print mode
 }
 
 const BIN_COUNT = 30;
@@ -38,10 +41,26 @@ function formatAxis(value: number): string {
   return `$${value}`;
 }
 
-export function OutcomeDistributionChart({ parametricTrials, historicalTrials }: OutcomeDistributionChartProps) {
+export function OutcomeDistributionChart({ run, parametricTrials, historicalTrials, width, height }: OutcomeDistributionChartProps) {
   const data = useMemo(() => {
-    // Avoid spread/Math.min|max on large arrays — both use Function.apply internally
-    // which overflows the call stack at high trial counts (e.g. 500k).
+    if (run) {
+        // Single run mode for printing
+        if (!run.trials) return [];
+        const finalBalances = run.trials.map(t => t.final_balance);
+        if (finalBalances.length === 0) return [];
+        const min = Math.min(...finalBalances);
+        const max = Math.max(...finalBalances);
+        const range = max - min || 1;
+        const binWidth = range / BIN_COUNT;
+        const counts = buildBins(run.trials, min, binWidth);
+        return Array.from({ length: BIN_COUNT }, (_, i) => ({
+            binLabel: formatAxis(min + (i + 0.5) * binWidth),
+            binCenter: min + (i + 0.5) * binWidth,
+            [run.engine]: counts[i],
+        }));
+    }
+
+    // Original multi-run logic for main UI
     let globalMin = Infinity;
     let globalMax = -Infinity;
     if (parametricTrials) {
@@ -73,38 +92,46 @@ export function OutcomeDistributionChart({ parametricTrials, historicalTrials }:
       ...(paramCounts ? { parametric: paramCounts[i] } : {}),
       ...(histCounts ? { historical: histCounts[i] } : {}),
     }));
-  }, [parametricTrials, historicalTrials]);
+  }, [run, parametricTrials, historicalTrials]);
 
   if (data.length === 0) return null;
 
-  const hasParametric = parametricTrials !== null && parametricTrials.length > 0;
-  const hasHistorical = historicalTrials !== null && historicalTrials.length > 0;
+  const hasParametric = !!(run?.engine === 'parametric' || (parametricTrials && parametricTrials.length > 0));
+  const hasHistorical = !!(run?.engine === 'historical' || (historicalTrials && historicalTrials.length > 0));
+
+  const chartContent = (
+    <BarChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 10 }} width={width} height={height}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+      <XAxis
+        dataKey="binLabel"
+        tick={{ fontSize: 11 }}
+        interval={Math.floor(BIN_COUNT / 6)}
+      />
+      <YAxis tick={{ fontSize: 11 }} label={{ value: 'Trials', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }} />
+      <Tooltip
+        formatter={(value: any, name: any) => [value, name === 'parametric' ? 'Parametric' : 'Historical']}
+        labelFormatter={(label: any) => `Balance: ${label}`}
+      />
+      {(hasParametric && hasHistorical && !run) && <Legend />}
+      {hasParametric && (
+        <Bar dataKey="parametric" fill="#4285f4" opacity={hasHistorical && !run ? 0.7 : 1} name="Parametric" />
+      )}
+      {hasHistorical && (
+        <Bar dataKey="historical" fill="#34a853" opacity={hasParametric && !run ? 0.7 : 1} name="Historical" />
+      )}
+    </BarChart>
+  );
 
   return (
     <div className="outcome-distribution-chart">
       <h3 className="outcome-distribution-chart__title">Outcome Distribution</h3>
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-          <XAxis
-            dataKey="binLabel"
-            tick={{ fontSize: 11 }}
-            interval={Math.floor(BIN_COUNT / 6)}
-          />
-          <YAxis tick={{ fontSize: 11 }} label={{ value: 'Trials', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }} />
-          <Tooltip
-            formatter={(value: any, name: any) => [value, name === 'parametric' ? 'Parametric' : 'Historical']}
-            labelFormatter={(label: any) => `Balance: ${label}`}
-          />
-          {(hasParametric && hasHistorical) && <Legend />}
-          {hasParametric && (
-            <Bar dataKey="parametric" fill="#4285f4" opacity={hasHistorical ? 0.7 : 1} name="Parametric" />
-          )}
-          {hasHistorical && (
-            <Bar dataKey="historical" fill="#34a853" opacity={hasParametric ? 0.7 : 1} name="Historical" />
-          )}
-        </BarChart>
-      </ResponsiveContainer>
+      {width && height ? (
+        chartContent
+      ) : (
+        <ResponsiveContainer width="100%" height={300}>
+          {chartContent}
+        </ResponsiveContainer>
+      )}
     </div>
   );
 }

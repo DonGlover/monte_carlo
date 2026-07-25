@@ -89,6 +89,7 @@ export function initStreamStates(input: SimulationInput): IncomeStreamState[] {
     endYear: s.endYear,
     hasCola: s.hasCola,
     colaEffectiveness: s.colaEffectiveness,
+    survivorPct: s.survivorPct,
     annuityType: s.annuityType,
     annuityCostBasis: s.annuityCostBasis,
     annuityExpectedReturn: s.annuityExpectedReturn,
@@ -177,6 +178,10 @@ export function runTrialWithReturns(
   // Build inflation index: J[0]=1, J[1], ..., J[horizonYears]
   const J = buildInflationIndex(inflationRates);
 
+  // spending_start_year decouples when household spending/draws begin from individual retirement dates.
+  // Defaults to earliestRetirement (backward compatible with single-person and same-retirement-year couples).
+  const spendingStartYear = params.spending_start_year ?? earliestRetirement;
+
   // Initialise mutable state
   let accounts = initAccountStates(input);
   let streams = initStreamStates(input);
@@ -220,11 +225,11 @@ export function runTrialWithReturns(
     const blendedReturn = returnResult.blendedReturn;
 
     // ── Step 2: Pre-retirement contributions ──
-    // Audit framework and spreadsheet apply contributions after annual returns.
-    if (preRetirement) {
-      for (const person of input.persons) {
-        accounts = applyContributions(person, accounts, year, input.currentYear);
-      }
+    // applyContributions guards per-person by retirementYear, so call it every year.
+    // The outer preRetirement guard was removed — it incorrectly stopped Person 1's
+    // contributions when Person 2 retired first.
+    for (const person of input.persons) {
+      accounts = applyContributions(person, accounts, year, input.currentYear);
     }
 
     // ── Step 2b: RSU deposits ──
@@ -258,8 +263,8 @@ export function runTrialWithReturns(
     // so it will be higher by the time retirement starts in 2028.
     // HC is zeroed pre-retirement, but t keeps compounding so retirement-year amount is correct.
     const spendingResult = computeYearSpending(
-      preRetirement ? 0 : input.baseSpending,
-      preRetirement ? 0 : input.healthcareSpending,
+      year < spendingStartYear ? 0 : (input.baseSpendingTotal ?? input.baseSpending),
+      year < spendingStartYear ? 0 : (input.healthcareSpendingTotal ?? input.healthcareSpending),
       J[t],
       params.healthcare_inflation_rate.value,
       t,  // years since simulation start (2026 budget dollars)
@@ -276,7 +281,7 @@ export function runTrialWithReturns(
     let guaranteedTaxOwed = 0;
     let portfolioGap = 0;
 
-    if (!preRetirement) {
+    if (year >= spendingStartYear) {
     // Build person age map (shared by RMD pre-computation and withdrawal sequencing)
     const personAges = new Map<number, number>();
     for (const p of input.persons) {
@@ -394,9 +399,9 @@ export function runTrialWithReturns(
         }
       }
     }
-    } // end if (!preRetirement)
+    } // end if (year >= spendingStartYear)
 
-    if (preRetirement) {
+    if (year < spendingStartYear) {
       const crResult = updateCashReserve(
         cashReserve,
         params.cash_reserve_rate.value,

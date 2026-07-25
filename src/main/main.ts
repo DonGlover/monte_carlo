@@ -1,6 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'path';
-import { openDb, closeDb } from './database/connection';
+import { openDb, closeDb, getDb } from './database/connection';
 import { runMigrations } from './database/migrations/runner';
 import { seedHistoricalData } from './database/seed/historical-data';
 import { registerAllHandlers } from './ipc/register-all';
@@ -27,7 +27,8 @@ function createWindow() {
   }
 
   win.webContents.openDevTools({ mode: 'bottom' });
-  win.focus();
+  
+  return win;
 }
 
 app.whenReady().then(() => {
@@ -36,8 +37,10 @@ app.whenReady().then(() => {
   openDb(dbPath);
   runMigrations();
   seedHistoricalData();
-  registerAllHandlers();
-  createWindow();
+
+  const mainWindow = createWindow();
+  registerAllHandlers(mainWindow, dbPath);
+  mainWindow.focus();
 });
 
 app.on('window-all-closed', () => {

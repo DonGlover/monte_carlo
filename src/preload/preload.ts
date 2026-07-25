@@ -55,5 +55,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   appImportJsonSave: () => ipcRenderer.invoke('app:import_json_save'),
   // Export
   exportCsv: (runId: number) => ipcRenderer.invoke('export:csv', runId),
-  exportPdf: (runId: number) => ipcRenderer.invoke('export:pdf', runId),
+  exportPdf: (runId: number, mode: 'results-only' | 'full-report') => ipcRenderer.invoke('export:pdf', runId, mode),
+  onPrintRequest: (callback: (data: any) => void) => {
+    const listener = (_event: any, data: any) => callback(data);
+    ipcRenderer.on('print-request', listener);
+    return () => ipcRenderer.removeListener('print-request', listener);
+  },
+  offPrintRequest: (callback: any) => ipcRenderer.removeListener('print-request', callback),
+  doPrint: () => ipcRenderer.invoke('do-print'),
+  logToPrint: (message: string) => ipcRenderer.send('print-log', message),
 });

@@ -86,15 +86,27 @@ function assembleSimInput(scenarioId: number): SimulationInput {
   const tier = scenario.active_budget_tier as 'targeted' | 'fallback' | 'lean';
   const amountCol = `amount_${tier}` as const;
 
-  let baseSpending = 0;
-  let healthcareSpending = 0;
+  let baseSpendingTotal = 0;
+  let healthcareSpendingTotal = 0;
+  const baseSpendingItems: any[] = [];
+  const healthcareSpendingItems: any[] = [];
+  
   for (const item of budgetItems) {
     const monthlyAmount = item[amountCol] ?? 0;
     const annualAmount = monthlyAmount * 12;
+    const budgetItem = {
+      name: item.name,
+      category: item.category,
+      amount: annualAmount,
+      tier: tier,
+    };
+    
     if (item.category === 'healthcare') {
-      healthcareSpending += annualAmount;
+      healthcareSpendingTotal += annualAmount;
+      healthcareSpendingItems.push(budgetItem);
     } else {
-      baseSpending += annualAmount;
+      baseSpendingTotal += annualAmount;
+      baseSpendingItems.push(budgetItem);
     }
   }
 
@@ -106,8 +118,10 @@ function assembleSimInput(scenarioId: number): SimulationInput {
     persons,
     accounts,
     incomeStreams,
-    baseSpending,
-    healthcareSpending,
+    baseSpending: baseSpendingItems,
+    healthcareSpending: healthcareSpendingItems,
+    baseSpendingTotal,
+    healthcareSpendingTotal,
     taxEngineId: scenario.tax_engine_id,
   };
 }

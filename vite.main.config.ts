@@ -1,15 +1,15 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  resolve: {
+    // Some libs that can run in both Web and Node.js, such as `axios`, we need to tell Vite to build them in Node.js.
+    mainFields: ['module', 'jsnext:main', 'jsnext'],
+  },
   build: {
     sourcemap: true,
     minify: false,
     rollupOptions: {
-      external: ['electron', 'better-sqlite3'],
+      external: ['electron', 'better-sqlite3', 'sqlite3', 'sqlite'],
     },
-  },
-  resolve: {
-    // Let Electron Forge handle the main entry resolution
-    mainFields: ['main', 'module'],
   },
 });

@@ -227,6 +227,16 @@ export function ResultsTab() {
     setSelectedRun(runs.length > 1 ? runs.find(r => r.id !== runId) ?? null : null);
   };
 
+  const handlePrint = async (mode: 'results-only' | 'full-report') => {
+    if (!selectedRun || !scenario) return;
+    try {
+      await api.exportPdf(selectedRun.id, mode);
+    } catch (err) {
+      console.error('Failed to export PDF:', err);
+      alert('Failed to export PDF. See console for details.');
+    }
+  };
+
   // --- Simulation run controls UI ---
   const simParams: SimParams = typeof scenario.sim_params === 'string' ? JSON.parse(scenario.sim_params) : scenario.sim_params;
   const trialCount = simParams.trial_count;
@@ -367,6 +377,10 @@ export function ResultsTab() {
 
           {/* Run history table */}
           <h3 className="results-tab__section-title">Run History</h3>
+          <div className="results-tab__actions">
+            <button className="results-tab__action-btn" onClick={() => handlePrint('results-only')} disabled={!selectedRun}>Print Summary Report</button>
+            <button className="results-tab__action-btn" onClick={() => handlePrint('full-report')} disabled={!selectedRun}>Print Full Report</button>
+          </div>
           <div className="results-tab__table-wrapper">
             <table className="results-tab__table">
               <thead>

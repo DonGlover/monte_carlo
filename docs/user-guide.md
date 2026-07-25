@@ -166,7 +166,7 @@ Each person can have multiple guaranteed income streams. Click **+ Add Stream** 
 | End year | Year payments end. Leave blank for a lifetime stream. |
 | Has COLA | Whether this stream adjusts for inflation. |
 | COLA effectiveness | Fraction of CPI that the COLA captures (default 0.75 for Social Security, meaning the benefit grows at 75% of measured CPI). |
-| Survivor % | Annuity streams only: the fraction of the benefit that continues to a surviving spouse. |
+| Survivor % | Annuity streams only: percent of the benefit that continues after the annuity owner dies and the other spouse is still alive. Enter `100` for full continuation or `50` for half continuation. |
 
 **Annuity-specific fields** (shown only when Type = Annuity):
 
@@ -176,6 +176,8 @@ Each person can have multiple guaranteed income streams. Click **+ Add Stream** 
 | Cost basis | Non-Qualified only: total premiums paid into the annuity. Used to compute the exclusion ratio. |
 | Expected return | Non-Qualified only: IRS-calculated expected total return. If left blank, the app calculates it from the payment amount and IRS life expectancy tables. |
 | Basis recovered | Read-only. Running total of tax-free principal already returned. Once fully recovered, 100% of payments become taxable. |
+
+**Survivor % behavior:** The value only affects years after the first death in a couple. If both spouses have similar longevity assumptions, the impact window can be short. Setting Survivor % to `100` keeps annuity cashflow unchanged after first death; setting `50` reduces it to half during survivor-only years.
 
 **Non-qualified annuity exclusion ratio lifecycle:** Each payment is split into a tax-free fraction (cost basis ÷ expected return) and a taxable fraction. The tax-free portion reduces the "basis recovered" balance. Once the accumulated tax-free payments equal the original cost basis, the exclusion ratio expires and 100% of all subsequent payments become taxable as ordinary income. The Basis Recovered field lets you track this across simulation years. The simulation engine pre-calculates the taxable portion of each annuity payment before passing it to the tax engine — the tax engine itself does not contain exclusion ratio logic.
 
@@ -204,6 +206,7 @@ Below the Income Preview is the Simulation Assumptions section. These are the fu
 - State income tax rate
 - SS taxable fraction (typically 0.85)
 - Spending flexibility percentage (how much spending can be cut in a bad year)
+- Spending start year (optional: override when household spending/draws begin — see below)
 - Spending phase-down year and percentage (optional: model reduced spending in later retirement)
 - Cash reserve enabled / rate / starting amount
 
@@ -442,6 +445,17 @@ A left-skewed distribution with a spike near zero indicates a scenario where mos
 
 The parametric engine assumes returns are drawn independently each year from a fixed distribution — it is memoryless. The historical bootstrap preserves real sequences, including multi-year bull and bear markets. If the historical engine shows a materially lower success rate, your plan may be more exposed to sequence-of-returns risk than the parametric results suggest.
 
+### Spending start year (staggered retirement)
+
+By default, the simulation begins household spending in the year the **earliest-retiring person** stops working. For a couple where both retire in the same year this is irrelevant, but if one person retires before the other it means full retirement spending begins while the working spouse is still earning — which may or may not match your intentions.
+
+Set **Spending Start Year** in the Simulation Assumptions panel to override this. Common use cases:
+
+- **One spouse retires early, the other continues working** — set Spending Start Year to the working spouse's retirement year. Spending draws won't begin until then. Both spouses' contributions still stop individually at their own retirement years.
+- **Phased retirement** — set Spending Start Year to the year you expect to actually begin drawing from the portfolio, if that differs from either person's formal retirement date.
+
+Leave the field blank to use the default (earliest retirement year). The field has no effect in single-person scenarios.
+
 ### Spending flexibility
 
 If you have configured a spending flexibility percentage, the simulation checks the prior year's **real return** (nominal return minus inflation) at the start of each year. If that real return was negative, base spending is reduced by the flexibility percentage for the current year. If the prior year's real return was non-negative, full spending is restored.
@@ -628,6 +642,7 @@ The **Import from File** button in the sidebar accepts a JSON file that pre-popu
 | `capital_gains_rate` | `0.15` | Flat capital gains tax rate |
 | `ss_taxable_fraction` | `0.85` | Fraction of SS income that is taxable |
 | `spending_flexibility_pct` | `0.15` | Max spending reduction in a bad year |
+| `spending_start_year` | `null` | Year household spending/draws begin; null = earliest retirement year |
 | `spending_phasedown_year` | `2040` | Year spending begins to step down (or null) |
 | `spending_phasedown_pct` | `0.15` | Fraction to reduce spending at phase-down year |
 | `healthcare_premium_vs_cpi` | `0.025` | Historical engine: healthcare premium excess over CPI |
@@ -696,7 +711,7 @@ One object per person. Couples have two entries with `slot` 1 and 2.
 | `end_year` | integer \| null | Year payments end; null = lifetime |
 | `has_cola` | integer | `1` or `0` |
 | `cola_effectiveness` | number | e.g. `0.85` |
-| `survivor_pct` | number \| null | Annuity only: fraction continuing to surviving spouse |
+| `survivor_pct` | number \| null | Annuity only: fraction continuing to surviving spouse in JSON/import format (`1.0` = 100%, `0.5` = 50%). In the app UI this is entered as a percent (`100`, `50`). |
 | `annuity_type` | string \| null | `"qualified"`, `"non_qualified"`, or `"roth"` |
 | `annuity_cost_basis` | number \| null | Non-qualified only |
 | `annuity_expected_return` | number \| null | Non-qualified only; null = auto-calculated |

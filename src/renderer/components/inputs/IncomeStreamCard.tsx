@@ -40,6 +40,14 @@ export function IncomeStreamCard({ stream }: Props) {
     };
   }
 
+  function pctBlur(field: string) {
+    return (e: React.FocusEvent<HTMLInputElement>) => {
+      const enteredPct = e.target.value === '' ? null : parseFloat(e.target.value);
+      const fraction = enteredPct === null ? null : enteredPct / 100;
+      if (fraction !== (stream as any)[field]) save(field, fraction as any);
+    };
+  }
+
   const isAnnuity = stream.type === 'annuity';
   const isNonQualified = isAnnuity && stream.annuity_type === 'non_qualified';
 
@@ -110,7 +118,15 @@ export function IncomeStreamCard({ stream }: Props) {
         )}
         <div className="income-stream-card__field">
           <label className="income-stream-card__label">Survivor %</label>
-          <input type="number" defaultValue={stream.survivor_pct ?? ''} onBlur={numBlur('survivor_pct')} className="income-stream-card__input income-stream-card__input--w80" step="0.01" min="0" max="1" />
+          <input
+            type="number"
+            defaultValue={stream.survivor_pct == null ? '' : String(stream.survivor_pct * 100)}
+            onBlur={pctBlur('survivor_pct')}
+            className="income-stream-card__input income-stream-card__input--w80"
+            step="1"
+            min="0"
+            max="100"
+          />
         </div>
 
         {isAnnuity && (

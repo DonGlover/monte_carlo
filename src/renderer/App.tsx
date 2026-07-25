@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect, Component } from 'react';
 import type { ReactNode } from 'react';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { ScenarioProvider, useScenario } from './context/ScenarioContext';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { InputsTab } from './components/tabs/InputsTab';
 import { BudgetTab } from './components/tabs/BudgetTab';
 import { StocksTab } from './components/tabs/StocksTab';
 import { ResultsTab } from './components/tabs/ResultsTab';
+import { PrintReport } from './components/reports/PrintReport';
 import { api } from './api';
 import './App.css';
 
@@ -99,6 +101,33 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
 }
 
+function PrintView() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [printData, setPrintData] = useState<{ run: any, scenario: any, mode: 'results-only' | 'full-report' } | null>(null);
+
+  useEffect(() => {
+    const handler = (data: any) => {
+      document.body.classList.add('print-preview');
+      setPrintData(data);
+    };
+    api.onPrintRequest(handler);
+    return () => {
+      document.body.classList.remove('print-preview');
+      api.offPrintRequest(handler);
+    };
+  }, []);
+
+  // Removed automatic doPrint() call - PrintReport component now handles this
+  // with proper chart detection logic
+
+  if (!printData) {
+    return <div>Preparing report...</div>;
+  }
+
+  return <PrintReport run={printData.run} scenario={printData.scenario} mode={printData.mode} />;
+}
+
 function AppShell() {
   const { refreshScenarios, selectScenario, state } = useScenario();
   const [activeTab, setActiveTab] = useState<Tab>('results');
@@ -183,7 +212,10 @@ function AppShell() {
 export default function App() {
   return (
     <ScenarioProvider>
-      <AppShell />
+      <Routes>
+        <Route path="/" element={<AppShell />} />
+        <Route path="/print-preview" element={<PrintView />} />
+      </Routes>
     </ScenarioProvider>
   );
 }

@@ -104,8 +104,8 @@ const HISTORICAL_DATA: Array<{ year: number; equity_return: number; bond_return:
 
 export function seedHistoricalData(): void {
   const db = getDb();
-  const count = (db.prepare('SELECT COUNT(*) as n FROM historical_data').get() as { n: number }).n;
-  if (count > 0) return;
+  const result = db.prepare('SELECT COUNT(*) as n FROM historical_data').get() as { n: number };
+  if (result.n > 0) return;
 
   const insert = db.prepare(
     'INSERT OR IGNORE INTO historical_data (year, equity_return, bond_return, cpi) VALUES (?, ?, ?, ?)'

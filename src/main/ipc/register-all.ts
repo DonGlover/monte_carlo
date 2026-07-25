@@ -7,8 +7,9 @@ import { registerStockLotHandlers } from './stock-lot-handlers';
 import { registerSimulationHandlers } from './simulation-handlers';
 import { registerAppHandlers } from './app-handlers';
 import { registerExportHandlers } from './export-handlers';
+import { BrowserWindow } from 'electron';
 
-export function registerAllHandlers(): void {
+export function registerAllHandlers(mainWindow: BrowserWindow, dbPath: string): void {
   registerScenarioHandlers();
   registerPersonHandlers();
   registerAccountHandlers();
@@ -16,6 +17,6 @@ export function registerAllHandlers(): void {
   registerBudgetItemHandlers();
   registerStockLotHandlers();
   registerSimulationHandlers();
-  registerAppHandlers();
+  registerAppHandlers(dbPath);
   registerExportHandlers();
 }

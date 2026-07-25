@@ -30,6 +30,7 @@ export interface SimParams {
   annuity_taxable_fraction: number;
   capital_gains_rate: number;
   state_income_tax_rate: number;
+  spending_start_year: number | null;
   spending_phasedown_year: number | null;
   spending_phasedown_pct: number;
   trial_count: number;

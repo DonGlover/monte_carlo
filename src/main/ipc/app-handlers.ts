@@ -1,7 +1,7 @@
 import { ipcMain, dialog } from 'electron';
 import path from 'path';
 import fs from 'fs';
-import { getDb, getDbPath, closeDb, openDb } from '../database/connection';
+import { getDb, closeDb, openDb } from '../database/connection';
 import { runMigrations } from '../database/migrations/runner';
 import { seedHistoricalData } from '../database/seed/historical-data';
 
@@ -19,9 +19,8 @@ export interface ImportJsonPreview {
 // Holds parsed JSON between the preview call and the save call
 let pendingImportData: unknown = null;
 
-export function registerAppHandlers(): void {
+export function registerAppHandlers(dbPath: string): void {
   ipcMain.handle('app:reset', async () => {
-    const dbPath = getDbPath();
     const dir = path.dirname(dbPath);
 
     // Timestamped backup filename

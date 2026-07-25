@@ -12,10 +12,8 @@ export function runMigrations(): void {
     );
   `);
 
-  const ran = db
-    .prepare('SELECT name FROM _migrations')
-    .all()
-    .map((r: any) => r.name as string);
+  const rows = db.prepare('SELECT name FROM _migrations').all();
+  const ran = rows.map((r: any) => r.name as string);
 
   const migrations: Array<{ name: string; up: () => void }> = [
     { name: '001_initial_schema', up: initialSchema },

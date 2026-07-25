@@ -138,12 +138,27 @@ export function computeYearIncome(
     }
   }
 
-  // Process non-SS streams as before
+  // Process non-SS streams. Annuities can continue for the surviving spouse
+  // using survivorPct after the owner dies.
   const updatedStreams = streams.map(s => {
     const copy = { ...s };
     if (year < s.startYear) return copy;
     if (s.endYear !== null && year > s.endYear) return copy;
     if (s.type === 'ss') return copy; // already handled
+
+    const ownerAlive = s.personId == null || !opts?.alivePersonIds || opts.alivePersonIds.includes(s.personId);
+
+    // Non-annuity streams stop when the owner is no longer alive.
+    if (s.type !== 'annuity' && !ownerAlive) return copy;
+
+    // For annuities, apply survivor continuation if owner is deceased and there is a survivor.
+    let benefitMultiplier = 1;
+    if (s.type === 'annuity' && !ownerAlive) {
+      if (!opts?.survivorId) return copy;
+      const pct = s.survivorPct ?? 0;
+      benefitMultiplier = Math.max(0, Math.min(1, pct));
+      if (benefitMultiplier === 0) return copy;
+    }
 
     const tStart = s.startYear - currentYear;
     const startJ = inflationIndex[tStart] ?? 1;
@@ -157,7 +172,7 @@ export function computeYearIncome(
         pensionIncome += payment * pensionTaxableFraction;
         break;
       case 'annuity': {
-        payment = pensionAnnuityBenefit(s.amount, currentJ, startJ, s.hasCola, s.colaEffectiveness);
+        payment = pensionAnnuityBenefit(s.amount, currentJ, startJ, s.hasCola, s.colaEffectiveness) * benefitMultiplier;
         totalFixedIncome += payment;
         if (s.annuityType === 'qualified') {
           annuityTaxablePortion += payment; // fully taxable
