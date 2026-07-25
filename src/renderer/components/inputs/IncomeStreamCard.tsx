@@ -38,6 +38,13 @@ export function IncomeStreamCard({ stream }: Props) {
   function numBlur(field: string) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? null : parseFloat(e.target.value);
+
+      // Reject NaN and Infinity
+      if (val !== null && (isNaN(val) || !isFinite(val))) {
+        e.target.value = (stream as any)[field] != null ? String((stream as any)[field]) : '';
+        return;
+      }
+
       if (val !== (stream as any)[field]) save(field, val as any);
     };
   }
@@ -45,6 +52,13 @@ export function IncomeStreamCard({ stream }: Props) {
   function pctBlur(field: string) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const enteredPct = e.target.value === '' ? null : parseFloat(e.target.value);
+
+      // Reject NaN and Infinity
+      if (enteredPct !== null && (isNaN(enteredPct) || !isFinite(enteredPct))) {
+        e.target.value = (stream as any)[field] != null ? String((stream as any)[field] * 100) : '';
+        return;
+      }
+
       const fraction = enteredPct === null ? null : enteredPct / 100;
       if (fraction !== (stream as any)[field]) save(field, fraction as any);
     };
