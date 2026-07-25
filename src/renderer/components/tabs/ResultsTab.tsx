@@ -79,43 +79,24 @@ export function ResultsTab() {
     }
   }, [running]);
 
-  // Listen for progress events (single subscription).
-  // Gate updates by percentage change and throttle with RAF to avoid update floods.
+  // Listen for progress events - update less frequently to avoid cascading updates
   useEffect(() => {
-    let updateScheduled = false;
-
-    const flushProgress = () => {
-      progressRafRef.current = null;
-      updateScheduled = false;
-      if (!runningRef.current) return;
-
-      const p = pendingProgressRef.current;
-      if (!p) return;
-
-      const pct = p.totalTrials > 0 ? Math.round((p.completedTrials / p.totalTrials) * 100) : 0;
-      if (pct !== lastProgressPctRef.current) {
-        lastProgressPctRef.current = pct;
-        setProgress(p);
-      }
-    };
+    let lastUpdateTime = 0;
+    const MIN_UPDATE_INTERVAL = 500; // Only update progress every 500ms
 
     const cleanup = api.onSimulationProgress((p) => {
       if (!runningRef.current) return;
       pendingProgressRef.current = p;
 
-      if (!updateScheduled) {
-        updateScheduled = true;
-        progressRafRef.current = window.requestAnimationFrame(flushProgress);
+      const now = Date.now();
+      if (now - lastUpdateTime >= MIN_UPDATE_INTERVAL) {
+        lastUpdateTime = now;
+        setProgress(p);
       }
     });
 
     return () => {
       cleanup();
-      updateScheduled = false;
-      if (progressRafRef.current !== null) {
-        window.cancelAnimationFrame(progressRafRef.current);
-        progressRafRef.current = null;
-      }
     };
   }, []);
 
@@ -142,11 +123,10 @@ export function ResultsTab() {
     } catch (err) {
       setError((err && (err as any).message) || 'Simulation failed');
     } finally {
-      // Batch final state updates
-      setRunning(false);
-      setProgress(null);
       runningRef.current = false;
       pendingProgressRef.current = null;
+      setRunning(false);
+      setProgress(null);
     }
   }, [scenario, engine, note]);
 
