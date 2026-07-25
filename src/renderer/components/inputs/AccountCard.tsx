@@ -35,6 +35,22 @@ export function AccountCard({ account }: Props) {
     };
   }
 
+  function equityBlur(e: React.FocusEvent<HTMLInputElement>) {
+    // Convert from percentage (0-100) to decimal (0-1)
+    const pctValue = e.target.value === '' ? null : parseFloat(e.target.value);
+    if (pctValue === null) {
+      if (account.equity_alloc_pct !== null) save('equity_alloc_pct', null);
+      return;
+    }
+    // Clamp to 0-100, convert to 0-1
+    const decimalValue = Math.max(0, Math.min(100, pctValue)) / 100;
+    if (decimalValue !== account.equity_alloc_pct) {
+      save('equity_alloc_pct', decimalValue);
+    }
+    // Update display to show the clamped percentage
+    e.target.value = (decimalValue * 100).toFixed(0);
+  }
+
   return (
     <div className="account-card">
       <div className="account-card__top-row">
@@ -83,16 +99,17 @@ export function AccountCard({ account }: Props) {
           </span>
         </div>
         <div className="account-card__field">
-          <label className="account-card__label">Equity Alloc %</label>
+          <label className="account-card__label" title="Post-retirement only; pre-retirement uses scenario default">Equity Alloc %</label>
           <input
             type="number"
-            defaultValue={account.equity_alloc_pct ?? ''}
-            onBlur={numBlur('equity_alloc_pct')}
+            defaultValue={account.equity_alloc_pct !== null ? (account.equity_alloc_pct * 100).toFixed(0) : ''}
+            onBlur={equityBlur}
             className="account-card__input account-card__input--w80"
             placeholder="default"
-            step="0.01"
+            step="1"
             min="0"
-            max="1"
+            max="100"
+            title="Enter 0-100. Only used post-retirement; pre-retirement uses scenario default."
           />
         </div>
         {account.account_type === 'taxable' && (
