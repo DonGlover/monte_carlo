@@ -162,31 +162,6 @@ export function SimulationAssumptions() {
 
   return (
     <div className="sim-assumptions">
-      <div style={{
-        padding: '12px',
-        backgroundColor: '#ffcccc',
-        marginBottom: '8px',
-        fontSize: '12px',
-        border: '2px solid red'
-      }}>
-        <h4>TEST INPUT - If you can type here and see alerts, event handlers work:</h4>
-        <input
-          type="text"
-          placeholder="Test input"
-          onFocus={() => alert('[TEST] Focus')}
-          onChange={() => alert('[TEST] Change')}
-          onBlur={() => alert('[TEST] Blur')}
-        />
-      </div>
-      <div style={{
-        padding: '8px',
-        backgroundColor: '#f0f0f0',
-        marginBottom: '8px',
-        fontSize: '12px',
-        border: '1px solid #ccc'
-      }}>
-        DEBUG: bond_mean error = "{getError('bond_mean')}" | bond_mean value = "{getVal('bond_mean')}"
-      </div>
       <h3 className="sim-assumptions__heading">Simulation Assumptions</h3>
       <div className="sim-assumptions__row">
         <label className="sim-assumptions__label">Tax Engine</label>
@@ -220,14 +195,7 @@ export function SimulationAssumptions() {
                           const decimals = threeDecimalFields.includes(f.key) ? 3 : 2;
                           return (parseFloat(v as any) * 100).toFixed(decimals);
                         })()}
-                        onFocus={(e) => {
-                          if (f.key === 'bond_mean') alert(`[FOCUS] bond_mean: entered field, current value="${e.target.value}"`);
-                        }}
-                        onChange={(e) => {
-                          if (f.key === 'bond_mean') alert(`[CHANGE] bond_mean: keystroke, value now="${e.target.value}"`);
-                        }}
                         onBlur={(e) => {
-                          if (f.key === 'bond_mean') alert(`[BLUR] bond_mean: exiting field, value="${e.target.value}"`);
                           numBlur(f.key, f.annotated)(e);
                         }}
                         className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}

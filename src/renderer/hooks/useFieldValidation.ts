@@ -20,9 +20,7 @@ export function useFieldValidation() {
 
   const validate = useCallback(
     (fieldName: string, value: string | number | null | undefined) => {
-      alert(`[HOOK-VALIDATE] Called with fieldName="${fieldName}", value=${value}`);
       const result = validateNumericInput(fieldName, value);
-      alert(`[HOOK-VALIDATE] Result: valid=${result.valid}, error=${result.error}`);
 
       // Handle errors
       if (!result.valid && result.error) {

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useScenario } from '../../context/ScenarioContext';
 import { api } from '../../api';
 import type { SimParams, Annotated } from '../../types/models';
+import { useFieldValidation } from '../../hooks/useFieldValidation';
 import { TweakableField } from './TweakableField';
 import './QuickInputsPanel.css';
 
@@ -12,6 +13,7 @@ import './QuickInputsPanel.css';
  */
 export function QuickInputsPanel() {
   const { state, selectScenario } = useScenario();
+  const { validate, getError, getWarning } = useFieldValidation();
   const scenario = state.activeScenario;
 
   const saveParams = useCallback(async (updated: SimParams) => {
@@ -75,24 +77,67 @@ export function QuickInputsPanel() {
     // Step as percent if needed
     const percentStep = isPercent ? (parseFloat(step) * 100).toString() : step;
     return (
-      <span className="quick-inputs__input-wrap">
-        <input
-          type="number"
-          defaultValue={displayValue}
-          step={percentStep}
-          className={`quick-inputs__input quick-inputs__input--w${width}`}
-          onBlur={e => {
-            let val = parseFloat(e.target.value);
-            if (!isNaN(val)) {
-              if (isPercent) val = val / 100;
-              if (val !== ann.value) {
-                updateAnnotatedValue(key, val);
+      <div className="quick-inputs__input-wrap">
+        <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+          <input
+            type="number"
+            defaultValue={displayValue}
+            step={percentStep}
+            className={`quick-inputs__input quick-inputs__input--w${width}`}
+            onBlur={e => {
+              let displayVal = parseFloat(e.target.value);
+              if (!isNaN(displayVal)) {
+                // Validate on display value (for percentages, this is 0-100)
+                const isValid = validate(key as string, displayVal);
+                if (!isValid) {
+                  // Reset to saved value on validation error
+                  if (isPercent && ann.value != null) {
+                    e.target.value = (ann.value * 100).toFixed(2);
+                  } else if (ann.value != null) {
+                    e.target.value = String(ann.value);
+                  }
+                  return;
+                }
+
+                let val = displayVal;
+                if (isPercent) val = val / 100;
+                if (val !== ann.value) {
+                  updateAnnotatedValue(key, val);
+                }
               }
-            }
-          }}
-        />
-        {isPercent && <span className="quick-inputs__percent">%</span>}
-      </span>
+            }}
+          />
+          {isPercent && <span className="quick-inputs__percent">%</span>}
+        </span>
+        {getError(key as string) && (
+          <div style={{
+            color: '#dc3545',
+            fontSize: '11px',
+            marginTop: '2px',
+            fontWeight: 'bold',
+            backgroundColor: '#ffe0e0',
+            padding: '4px 6px',
+            borderRadius: '3px',
+            border: '1px solid #dc3545'
+          }}>
+            ❌ {getError(key as string)}
+          </div>
+        )}
+        {getWarning(key as string) && (
+          <div style={{
+            color: '#ff9800',
+            fontSize: '11px',
+            marginTop: '2px',
+            fontWeight: 'bold',
+            backgroundColor: '#fff5e6',
+            padding: '4px 6px',
+            borderRadius: '3px',
+            border: '1px solid #ff9800'
+          }}>
+            {getWarning(key as string)}
+          </div>
+        )}
+      </div>
     );
   }
 
