@@ -32,6 +32,19 @@ export function VestedLotsTable({ lots, scenarioId }: Props) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? null : parseFloat(e.target.value);
       const fieldKey = `${field}_${id}`;
+
+      // Explicitly reject NaN values
+      if (val !== null && isNaN(val)) {
+        if (current != null) {
+          e.target.value = String(current);
+        } else {
+          e.target.value = '';
+        }
+        validate(fieldKey, NaN); // Trigger validation to show error
+        setTimeout(() => e.target.focus(), 0);
+        return;
+      }
+
       if (val !== null) {
         const isValid = validate(fieldKey, val);
         if (!isValid) {

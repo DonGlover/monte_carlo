@@ -92,10 +92,27 @@ export function AccountCard({ account }: Props) {
                   // Remove commas for parsing
                   const raw = e.target.value.replace(/,/g, '');
                   const val = raw === '' ? null : parseFloat(raw);
+
+                  // Explicitly reject NaN values
+                  if (val !== null && isNaN(val)) {
+                    if (account.balance != null) {
+                      e.target.value = account.balance.toLocaleString();
+                    } else {
+                      e.target.value = '';
+                    }
+                    validate('balance', val); // Trigger validation to show error
+                    setTimeout(() => e.target.focus(), 0);
+                    return;
+                  }
+
                   if (val !== null) {
                     const isValid = validate('balance', val);
                     if (!isValid) {
-                      if (!isNaN(val)) e.target.value = val.toLocaleString();
+                      if (account.balance != null) {
+                        e.target.value = account.balance.toLocaleString();
+                      } else {
+                        e.target.value = '';
+                      }
                       setTimeout(() => e.target.focus(), 0);
                       return;
                     }

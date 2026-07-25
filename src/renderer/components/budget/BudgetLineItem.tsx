@@ -25,6 +25,15 @@ export function BudgetLineItem({ item }: Props) {
   function numBlur(field: string) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
+
+      // Explicitly reject NaN values
+      if (isNaN(val) && e.target.value !== '') {
+        e.target.value = String((item as any)[field] ?? 0);
+        validate(field, NaN); // Trigger validation to show error
+        setTimeout(() => e.target.focus(), 0);
+        return;
+      }
+
       if (val != null && !isNaN(val)) {
         const isValid = validate(field, val);
         if (!isValid) {
