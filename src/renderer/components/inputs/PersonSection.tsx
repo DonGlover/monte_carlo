@@ -32,8 +32,15 @@ export function PersonSection({ person, slotLabel }: Props) {
   const { validate, getError, getWarning } = useFieldValidation();
 
   async function save(field: string, value: unknown) {
-    await api.personUpsert({ id: person.id, scenario_id: person.scenario_id, slot: person.slot, [field]: value });
-    if (state.activeScenarioId) await selectScenario(state.activeScenarioId);
+    try {
+      await api.personUpsert({ id: person.id, scenario_id: person.scenario_id, slot: person.slot, [field]: value });
+      if (state.activeScenarioId) await selectScenario(state.activeScenarioId);
+    } catch (error: any) {
+      console.error(`Failed to save ${field}:`, error);
+      // Error was already caught and user was notified via error boundary
+      // Just re-throw to maintain current error behavior
+      throw error;
+    }
   }
 
   function handleBlur(field: string, type: 'number' | 'text' = 'number') {
@@ -41,6 +48,21 @@ export function PersonSection({ person, slotLabel }: Props) {
       const raw = e.target.value;
       if (type === 'number') {
         const val = raw === '' ? null : parseFloat(raw);
+
+        // Explicitly check for NaN and treat as invalid
+        if (val !== null && isNaN(val)) {
+          const savedVal = (person as any)[field];
+          if (savedVal != null) {
+            e.target.value = String(savedVal);
+          } else {
+            e.target.value = '';
+          }
+          // Trigger validation to show error
+          validate(field, val);
+          setTimeout(() => e.target.focus(), 0);
+          return;
+        }
+
         if (val !== null) {
           const isValid = validate(field, val);
           if (!isValid) {
