@@ -204,8 +204,14 @@ export function SimulationAssumptions() {
                           const decimals = threeDecimalFields.includes(f.key) ? 3 : 2;
                           return (parseFloat(v as any) * 100).toFixed(decimals);
                         })()}
+                        onFocus={(e) => {
+                          if (f.key === 'bond_mean') alert(`[FOCUS] bond_mean: entered field, current value="${e.target.value}"`);
+                        }}
+                        onChange={(e) => {
+                          if (f.key === 'bond_mean') alert(`[CHANGE] bond_mean: keystroke, value now="${e.target.value}"`);
+                        }}
                         onBlur={(e) => {
-                          alert(`Direct onBlur test: ${f.key}`);
+                          if (f.key === 'bond_mean') alert(`[BLUR] bond_mean: exiting field, value="${e.target.value}"`);
                           numBlur(f.key, f.annotated)(e);
                         }}
                         className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
