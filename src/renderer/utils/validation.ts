@@ -434,8 +434,11 @@ export function validateNumericInput(
   const rule = VALIDATION_RULES[fieldName];
   if (!rule) {
     // No rule defined, allow any number
+    alert(`[VALIDATE] No rule found for "${fieldName}", allowing any value`);
     return { valid: true };
   }
+
+  alert(`[VALIDATE] ${fieldName}: value=${numValue}, rule.max=${rule.max}, valid=${numValue <= (rule.max || Infinity)}`);
 
   // Hard limits (errors)
   if (rule.min !== undefined && numValue < rule.min) {
