@@ -379,10 +379,12 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Auto escalation rate must be between 0% and 100%',
   },
   rmd_start_age: {
-    min: 18,
+    min: 59,
     max: 150,
+    warnMin: 72,
     format: 'count',
-    description: 'RMD start age must be between 18 and 150',
+    description: 'RMD start age must be between 59 and 150',
+    warning: 'RMD typically starts at 73 (age 72 in previous years)',
   },
   retirement_year: {
     min: 1900,

@@ -122,6 +122,12 @@ export function IncomeStreamCard({ stream }: Props) {
               if (val !== null) {
                 const isValid = validate('start_year', val);
                 if (!isValid) {
+                  // Reset to saved value on validation error
+                  if (stream.start_year != null) {
+                    e.target.value = String(stream.start_year);
+                  } else {
+                    e.target.value = '';
+                  }
                   setTimeout(() => e.target.focus(), 0);
                   return;
                 }
@@ -153,6 +159,12 @@ export function IncomeStreamCard({ stream }: Props) {
               if (val !== null) {
                 const isValid = validate('end_year', val);
                 if (!isValid) {
+                  // Reset to saved value on validation error
+                  if (stream.end_year != null) {
+                    e.target.value = String(stream.end_year);
+                  } else {
+                    e.target.value = '';
+                  }
                   setTimeout(() => e.target.focus(), 0);
                   return;
                 }
