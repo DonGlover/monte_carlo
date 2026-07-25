@@ -353,7 +353,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({ run, scenario, mode })
                     <th style={{ border: '1px solid #ddd', padding: '4px', textAlign: 'left' }}>Account</th>
                     <th style={{ border: '1px solid #ddd', padding: '4px', textAlign: 'left' }}>Type</th>
                     <th style={{ border: '1px solid #ddd', padding: '4px', textAlign: 'right' }}>Balance</th>
-                    <th style={{ border: '1px solid #ddd', padding: '4px', textAlign: 'right' }}>Post-Retire Equity %</th>
+                    <th style={{ border: '1px solid #ddd', padding: '4px', textAlign: 'right', whiteSpace: 'nowrap' }}>Equity % (Post-Ret)</th>
                     <th style={{ border: '1px solid #ddd', padding: '4px', textAlign: 'left' }}>Owner</th>
                   </tr>
                 </thead>
