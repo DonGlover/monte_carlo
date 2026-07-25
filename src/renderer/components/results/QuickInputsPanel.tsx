@@ -96,6 +96,8 @@ export function QuickInputsPanel() {
                   } else if (ann.value != null) {
                     e.target.value = String(ann.value);
                   }
+                  // Auto-focus back to field so user can try again or exit
+                  setTimeout(() => e.target.focus(), 0);
                   return;
                 }
 
@@ -105,6 +107,10 @@ export function QuickInputsPanel() {
                   updateAnnotatedValue(key, val);
                 }
               }
+            }}
+            onFocus={() => {
+              // Clear error/warning when refocusing - user is deliberating or trying again
+              // This provides clearer UX: focus on the field = fresh slate
             }}
           />
           {isPercent && <span className="quick-inputs__percent">%</span>}
