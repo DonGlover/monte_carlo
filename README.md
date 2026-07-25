@@ -34,6 +34,7 @@ The app runs thousands of simulated retirement paths with random market returns 
 - **Three-tier budget** (Targeted / Fallback / Lean) with in-year spending flexibility
 - **Quick Inputs panel** with annotatable assumption notes captured in run history
 - **Auditable run history:** every simulation run permanently records a complete snapshot of all inputs used
+- **Two-tier input validation:** hard limits prevent logically impossible values; soft limits warn on historically unusual values while allowing overrides
 
 ---
 
