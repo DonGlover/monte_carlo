@@ -1,8 +1,25 @@
+import React from 'react';
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { Person } from '../../types/models';
 import { useFieldValidation } from '../../hooks/useFieldValidation';
 import './PersonSection.css';
+
+function calculateRmdAgeRequirement(birthDate: string | null | undefined): number {
+  if (!birthDate) return 72; // Default to 72 if no birthdate
+
+  try {
+    const birth = new Date(birthDate);
+    const birthYear = birth.getFullYear();
+    const birthMonth = birth.getMonth() + 1;
+
+    if (birthYear < 1951) return 72;
+    if (birthYear < 1960) return 73;
+    return 75;
+  } catch {
+    return 72; // Default to 72 if birthdate is invalid
+  }
+}
 
 interface Props {
   person: Person;
@@ -10,6 +27,7 @@ interface Props {
 }
 
 export function PersonSection({ person, slotLabel }: Props) {
+  const [rmdError, setRmdError] = React.useState<string | null>(null);
   const { selectScenario, state } = useScenario();
   const { validate, getError, getWarning } = useFieldValidation();
 
@@ -36,6 +54,26 @@ export function PersonSection({ person, slotLabel }: Props) {
             // Auto-focus back on validation error
             setTimeout(() => e.target.focus(), 0);
             return;
+          }
+
+          // RMD age check: must be at least the calculated minimum based on birth year
+          if (field === 'rmd_start_age') {
+            const rmdMinAge = calculateRmdAgeRequirement(person.birth_date);
+            if (val < rmdMinAge) {
+              setRmdError(`RMD cannot start before age ${rmdMinAge}`);
+              // Reset to saved value on RMD validation error
+              const savedVal = (person as any)[field];
+              if (savedVal != null) {
+                e.target.value = String(savedVal);
+              } else {
+                e.target.value = '';
+              }
+              // Auto-focus back on validation error
+              setTimeout(() => e.target.focus(), 0);
+              return;
+            } else {
+              setRmdError(null);
+            }
           }
         }
         if (val !== (person as any)[field]) save(field, val);
@@ -120,6 +158,11 @@ export function PersonSection({ person, slotLabel }: Props) {
                 {f.type === 'number' && getError(f.key) && (
                   <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
                     {getError(f.key)}
+                  </div>
+                )}
+                {f.key === 'rmd_start_age' && rmdError && (
+                  <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+                    {rmdError}
                   </div>
                 )}
                 {f.type === 'number' && getWarning(f.key) && (
