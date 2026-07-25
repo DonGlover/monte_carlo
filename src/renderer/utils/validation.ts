@@ -183,10 +183,10 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
   // Income stream amount (>= 0, warn if very high)
   amount: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 1000000,
     format: 'currency',
     description: 'Income amount must be >= $0',
-    warning: 'Amount > $10M/month is unusual',
+    warning: 'Amount > $1M/month is very unusual',
   },
 
   // Budget amounts (>= 0, warn if very high)
@@ -310,10 +310,10 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
   // Person/salary fields
   gross_salary: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 1000000,
     format: 'currency',
     description: 'Gross salary must be >= $0',
-    warning: 'Salary > $10M/year is unusual',
+    warning: 'Salary > $1M/year is very unusual',
   },
   annual_raise_pct: {
     min: -100,
@@ -327,10 +327,10 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
   },
   glide_path_amount: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 1000000,
     format: 'currency',
     description: 'Glide path amount must be >= $0',
-    warning: 'Glide path > $10M/year is unusual',
+    warning: 'Glide path > $1M/year is unusual',
   },
   contrib_401k_pct: {
     min: 0,
@@ -346,31 +346,31 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
   },
   contrib_employer_match_cap: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 100000,
     format: 'currency',
     description: 'Employer match cap must be >= $0',
-    warning: 'Match cap > $10M/year is unusual',
+    warning: 'Match cap > $100k/year is unusual',
   },
   contrib_ira: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 100000,
     format: 'currency',
     description: 'IRA contribution must be >= $0',
-    warning: 'IRA contribution > $10M/year is unusual',
+    warning: 'IRA contribution > $100k/year is unusual',
   },
   contrib_roth_ira: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 100000,
     format: 'currency',
     description: 'Roth IRA contribution must be >= $0',
-    warning: 'Roth IRA contribution > $10M/year is unusual',
+    warning: 'Roth IRA contribution > $100k/year is unusual',
   },
   contrib_taxable: {
     min: 0,
-    warnMax: 10000000,
+    warnMax: 1000000,
     format: 'currency',
     description: 'Taxable contribution must be >= $0',
-    warning: 'Taxable contribution > $10M/year is unusual',
+    warning: 'Taxable contribution > $1M/year is unusual',
   },
   auto_escalation_rate: {
     min: 0,
