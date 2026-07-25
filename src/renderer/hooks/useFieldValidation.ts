@@ -2,38 +2,55 @@ import { useState, useCallback } from 'react';
 import { validateNumericInput, getInputConstraints } from '../utils/validation';
 
 /**
- * Hook for validating numeric input fields with error feedback
+ * Hook for validating numeric input fields with error and warning feedback
  *
  * Usage:
- * const { error, validate, clearError } = useFieldValidation();
+ * const { getError, getWarning, validate, clearError } = useFieldValidation();
  *
  * Then in onBlur:
  * <input onBlur={(e) => validate('equity_alloc_pct', e.target.value)} />
  *
- * Display error:
- * {error && <span className="error-message">{error}</span>}
+ * Display errors and warnings:
+ * {getError('field') && <span className="error">{getError('field')}</span>}
+ * {getWarning('field') && <span className="warning">{getWarning('field')}</span>}
  */
 export function useFieldValidation() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [fieldWarnings, setFieldWarnings] = useState<Record<string, string>>({});
 
   const validate = useCallback(
     (fieldName: string, value: string | number | null | undefined) => {
       const result = validateNumericInput(fieldName, value);
 
+      // Handle errors
       if (!result.valid && result.error) {
         setFieldErrors((prev) => ({
           ...prev,
           [fieldName]: result.error,
         }));
-        return false;
       } else {
         setFieldErrors((prev) => {
           const next = { ...prev };
           delete next[fieldName];
           return next;
         });
-        return true;
       }
+
+      // Handle warnings
+      if (result.warning) {
+        setFieldWarnings((prev) => ({
+          ...prev,
+          [fieldName]: result.warning,
+        }));
+      } else {
+        setFieldWarnings((prev) => {
+          const next = { ...prev };
+          delete next[fieldName];
+          return next;
+        });
+      }
+
+      return result.valid;
     },
     []
   );
@@ -46,9 +63,22 @@ export function useFieldValidation() {
     });
   }, []);
 
+  const clearWarning = useCallback((fieldName: string) => {
+    setFieldWarnings((prev) => {
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
+  }, []);
+
   const getError = useCallback(
     (fieldName: string) => fieldErrors[fieldName],
     [fieldErrors]
+  );
+
+  const getWarning = useCallback(
+    (fieldName: string) => fieldWarnings[fieldName],
+    [fieldWarnings]
   );
 
   const hasErrors = useCallback(() => Object.keys(fieldErrors).length > 0, [fieldErrors]);
@@ -56,9 +86,12 @@ export function useFieldValidation() {
   return {
     validate,
     clearError,
+    clearWarning,
     getError,
+    getWarning,
     hasErrors,
     allErrors: fieldErrors,
+    allWarnings: fieldWarnings,
   };
 }
 

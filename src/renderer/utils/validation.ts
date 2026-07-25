@@ -7,8 +7,11 @@ export interface ValidationRule {
   min?: number;
   max?: number;
   step?: number;
+  warnMin?: number;
+  warnMax?: number;
   format?: 'decimal' | 'percent' | 'currency' | 'year' | 'count';
   description: string;
+  warning?: string;
 }
 
 export const VALIDATION_RULES: Record<string, ValidationRule> = {
@@ -32,18 +35,20 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Post-retirement equity allocation must be between 0% and 100%',
   },
 
-  // COLA/effectiveness (0-1 decimal or 0-100%)
+  // COLA/effectiveness (0-100%)
   cola_effectiveness: {
     min: 0,
-    max: 1,
-    format: 'decimal',
-    description: 'COLA effectiveness must be between 0 and 1 (0-100%)',
+    max: 100,
+    step: 0.1,
+    format: 'percent',
+    description: 'COLA effectiveness must be between 0% and 100%',
   },
   ss_cola_effectiveness: {
     min: 0,
-    max: 1,
-    format: 'decimal',
-    description: 'Social Security COLA effectiveness must be between 0 and 1',
+    max: 100,
+    step: 0.1,
+    format: 'percent',
+    description: 'Social Security COLA effectiveness must be between 0% and 100%',
   },
 
   // Survivor percentage (0-100%)
@@ -82,24 +87,36 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Spending flexibility must be between 0% and 100%',
   },
 
-  // Interest/return rates (typically -50% to 50%)
+  // Interest/return rates (hard limit: -100% to +100%, warn if unusual)
   cash_reserve_rate: {
-    min: -50,
-    max: 50,
+    min: -100,
+    max: 100,
+    warnMin: -5,
+    warnMax: 10,
+    step: 0.1,
     format: 'percent',
-    description: 'Cash reserve rate should be between -50% and 50%',
+    description: 'Cash reserve rate must be between -100% and +100%',
+    warning: 'Cash reserves typically range -5% to 10%',
   },
   equity_mean: {
-    min: -50,
-    max: 50,
+    min: -100,
+    max: 100,
+    warnMin: -50,
+    warnMax: 50,
+    step: 0.1,
     format: 'percent',
-    description: 'Equity mean return should be realistic (typically -50% to 50%)',
+    description: 'Equity mean return must be between -100% and +100%',
+    warning: 'Equity mean returns typically range -50% to +50%',
   },
   bond_mean: {
-    min: -50,
-    max: 50,
+    min: -100,
+    max: 100,
+    warnMin: -10,
+    warnMax: 15,
+    step: 0.1,
     format: 'percent',
-    description: 'Bond mean return should be realistic (typically -50% to 50%)',
+    description: 'Bond mean return must be between -100% and +100%',
+    warning: 'Bond mean returns typically range -10% to +15%',
   },
 
   // Inflation rates (typically 0-20%)
@@ -116,24 +133,33 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Healthcare inflation should be between 0% and 20%',
   },
 
-  // Standard deviations (volatility, typically 0-50%)
+  // Standard deviations (volatility, warn if unusual)
   equity_stddev: {
     min: 0,
-    max: 50,
+    max: 100,
+    warnMax: 25,
+    step: 0.1,
     format: 'percent',
-    description: 'Equity volatility should be between 0% and 50%',
+    description: 'Equity volatility must be between 0% and 100%',
+    warning: 'Equity volatility typically ranges 15-25%',
   },
   bond_stddev: {
     min: 0,
-    max: 50,
+    max: 100,
+    warnMax: 15,
+    step: 0.1,
     format: 'percent',
-    description: 'Bond volatility should be between 0% and 50%',
+    description: 'Bond volatility must be between 0% and 100%',
+    warning: 'Bond volatility typically ranges 5-15%',
   },
   inflation_stddev: {
     min: 0,
-    max: 20,
+    max: 100,
+    warnMax: 5,
+    step: 0.1,
     format: 'percent',
-    description: 'Inflation volatility should be between 0% and 20%',
+    description: 'Inflation volatility must be between 0% and 100%',
+    warning: 'Inflation volatility typically ranges 1-5%',
   },
 
   // Withholding percentage (0-100%)
@@ -144,28 +170,36 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Withholding percentage must be between 0% and 100%',
   },
 
-  // Budget amounts (>= 0)
+  // Budget amounts (>= 0, warn if very high)
   amount_targeted: {
     min: 0,
+    warnMax: 10000000,
     format: 'currency',
     description: 'Budget amount must be >= $0',
+    warning: 'Amount > $10M/month is unusual',
   },
   amount_fallback: {
     min: 0,
+    warnMax: 10000000,
     format: 'currency',
     description: 'Budget amount must be >= $0',
+    warning: 'Amount > $10M/month is unusual',
   },
   amount_lean: {
     min: 0,
+    warnMax: 10000000,
     format: 'currency',
     description: 'Budget amount must be >= $0',
+    warning: 'Amount > $10M/month is unusual',
   },
 
-  // Balance and amounts (>= 0)
+  // Balance and amounts (>= 0, warn if very high)
   balance: {
     min: 0,
+    warnMax: 10000000,
     format: 'currency',
     description: 'Account balance must be >= $0',
+    warning: 'Balance > $10M is unusual for this tool',
   },
   shares: {
     min: 0,
@@ -184,6 +218,9 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
   },
 
   // Years (reasonable range)
+  // Note: Additional validation needed:
+  // - end_year should be >= start_year (validate in component)
+  // - Planning horizon > 60 years should warn (validate in component)
   current_year: {
     min: 1900,
     max: 2100,
@@ -195,12 +232,14 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     max: 2100,
     format: 'year',
     description: 'Start year must be between 1900 and 2100',
+    warning: 'End year should be >= start year',
   },
   end_year: {
     min: 1900,
     max: 2100,
     format: 'year',
     description: 'End year must be between 1900 and 2100',
+    warning: 'Planning beyond age 120 is unusual (verify end year)',
   },
   sale_year: {
     min: 1900,
@@ -212,11 +251,12 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
 
 /**
  * Validate a numeric input against its rules
+ * Returns: { valid, error?, warning? }
  */
 export function validateNumericInput(
   fieldName: string,
   value: string | number | null | undefined
-): { valid: boolean; error?: string } {
+): { valid: boolean; error?: string; warning?: string } {
   if (value === null || value === undefined || value === '') {
     return { valid: true }; // Empty is allowed (null values are OK)
   }
@@ -233,6 +273,7 @@ export function validateNumericInput(
     return { valid: true };
   }
 
+  // Hard limits (errors)
   if (rule.min !== undefined && numValue < rule.min) {
     return {
       valid: false,
@@ -247,7 +288,17 @@ export function validateNumericInput(
     };
   }
 
-  return { valid: true };
+  // Soft limits (warnings)
+  let warning: string | undefined;
+  if (rule.warnMin !== undefined && numValue < rule.warnMin) {
+    warning = `⚠️ ${rule.warning || 'Unusual value'} (typically >= ${rule.warnMin})`;
+  }
+
+  if (rule.warnMax !== undefined && numValue > rule.warnMax) {
+    warning = `⚠️ ${rule.warning || 'Unusual value'} (typically <= ${rule.warnMax})`;
+  }
+
+  return { valid: true, warning };
 }
 
 /**
