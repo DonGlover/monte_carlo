@@ -79,10 +79,13 @@ export function ResultsTab() {
   }, [running]);
 
   // Listen for progress events (single subscription).
-  // Gate updates by running state and displayed percentage to avoid callback churn.
+  // Gate updates by percentage change and throttle with RAF to avoid update floods.
   useEffect(() => {
+    let updateScheduled = false;
+
     const flushProgress = () => {
       progressRafRef.current = null;
+      updateScheduled = false;
       if (!runningRef.current) return;
 
       const p = pendingProgressRef.current;
@@ -91,25 +94,23 @@ export function ResultsTab() {
       const pct = p.totalTrials > 0 ? Math.round((p.completedTrials / p.totalTrials) * 100) : 0;
       if (pct !== lastProgressPctRef.current) {
         lastProgressPctRef.current = pct;
-        setProgress(prev => {
-          if (prev && prev.completedTrials === p.completedTrials && prev.totalTrials === p.totalTrials) {
-            return prev;
-          }
-          return p;
-        });
+        setProgress(p);
       }
     };
 
     const cleanup = api.onSimulationProgress((p) => {
       if (!runningRef.current) return;
       pendingProgressRef.current = p;
-      if (progressRafRef.current === null) {
+
+      if (!updateScheduled) {
+        updateScheduled = true;
         progressRafRef.current = window.requestAnimationFrame(flushProgress);
       }
     });
 
     return () => {
       cleanup();
+      updateScheduled = false;
       if (progressRafRef.current !== null) {
         window.cancelAnimationFrame(progressRafRef.current);
         progressRafRef.current = null;
