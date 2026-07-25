@@ -163,6 +163,22 @@ export function SimulationAssumptions() {
   return (
     <div className="sim-assumptions">
       <div style={{
+        padding: '12px',
+        backgroundColor: '#ffcccc',
+        marginBottom: '8px',
+        fontSize: '12px',
+        border: '2px solid red'
+      }}>
+        <h4>TEST INPUT - If you can type here and see alerts, event handlers work:</h4>
+        <input
+          type="text"
+          placeholder="Test input"
+          onFocus={() => alert('[TEST] Focus')}
+          onChange={() => alert('[TEST] Change')}
+          onBlur={() => alert('[TEST] Blur')}
+        />
+      </div>
+      <div style={{
         padding: '8px',
         backgroundColor: '#f0f0f0',
         marginBottom: '8px',
