@@ -478,7 +478,11 @@ Expected status:
 
 10.2. **Keyboard shortcuts** — common actions (Ctrl+N new scenario, Ctrl+R run simulation, Ctrl+S save/not needed if auto-save, tab navigation)
 
-10.3. **Error handling** — IPC error boundaries, simulation failure recovery, form validation (required fields, numeric ranges, date sanity checks)
+10.3. **Error handling** — IPC error boundaries, simulation failure recovery, two-tier input validation system:
+   - Hard limits (errors): reject logically impossible values (e.g., equity > 100%, negative raises)
+   - Soft limits (warnings): alert on historically unusual but valid values (e.g., salary > $1M/year)
+   - Auto-focus and field reset on error for UX feedback
+   - Validation rules for 40+ numeric fields; implementation in `src/renderer/utils/validation.ts`
 
 10.4. **Windows installer packaging** — Electron Forge `make` config for Windows NSIS or Squirrel installer. App icon. Product name. Auto-update not needed (local-only).
 
