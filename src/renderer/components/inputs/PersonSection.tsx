@@ -26,6 +26,13 @@ export function PersonSection({ person, slotLabel }: Props) {
         if (val !== null) {
           const isValid = validate(field, val);
           if (!isValid) {
+            // Reset to saved value on validation error
+            const savedVal = (person as any)[field];
+            if (savedVal != null) {
+              e.target.value = String(savedVal);
+            } else {
+              e.target.value = '';
+            }
             // Auto-focus back on validation error
             setTimeout(() => e.target.focus(), 0);
             return;
