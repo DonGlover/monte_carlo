@@ -46,6 +46,7 @@ export function ResultsTab() {
   const lastProgressPctRef = useRef(-1);
   const pendingProgressRef = useRef<{ completedTrials: number; totalTrials: number } | null>(null);
   const progressRafRef = useRef<number | null>(null);
+  const skipLoadRunsRef = useRef(false);
 
   // Build pre-run warnings as derived data instead of effect-driven state.
   const warnings = useMemo(() => {
@@ -129,25 +130,34 @@ export function ResultsTab() {
     setLastRunId(null);
     try {
       const runId = await api.simulationRun(scenario.id, engine, note || null);
-      setLastRunId(runId);
       // Refresh runs list
       const updated = await api.simulationRuns(scenario.id);
+      // Skip the auto-load effect to avoid cascading updates
+      skipLoadRunsRef.current = true;
+      setLastRunId(runId);
       setRuns(updated);
-      if (updated.length > 0) setSelectedRun(updated[0]);
+      if (updated.length > 0) {
+        setSelectedRun(updated[0]);
+      }
     } catch (err) {
       setError((err && (err as any).message) || 'Simulation failed');
     } finally {
+      // Batch final state updates
       setRunning(false);
+      setProgress(null);
       runningRef.current = false;
       pendingProgressRef.current = null;
-      setProgress(null);
     }
   }, [scenario, engine, note]);
 
   // --- End simulation run controls ---
 
+  // Load runs when scenario changes (but not during running or right after manual update)
   useEffect(() => {
-    if (!scenario) return;
+    if (!scenario || running || skipLoadRunsRef.current) {
+      skipLoadRunsRef.current = false;
+      return;
+    }
 
     const loadRuns = async () => {
       const data = await api.simulationRuns(scenario.id);
@@ -163,7 +173,7 @@ export function ResultsTab() {
     };
 
     loadRuns();
-  }, [scenario]);
+  }, [scenario, running]);
 
   // Load trial data for the latest run of each engine type (for outcome distribution)
   useEffect(() => {
