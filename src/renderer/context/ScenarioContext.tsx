@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useMemo } from 'react';
 import type { ScenarioListItem, Scenario } from '../types/models';
 import { api } from '../api';
 
@@ -75,8 +75,16 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
     refreshScenarios();
   }, [refreshScenarios]);
 
+  const contextValue = useMemo(() => ({
+    state,
+    dispatch,
+    refreshScenarios,
+    selectScenario,
+    clearScenario,
+  }), [state, dispatch, refreshScenarios, selectScenario, clearScenario]);
+
   return (
-    <ScenarioContext.Provider value={{ state, dispatch, refreshScenarios, selectScenario, clearScenario }}>
+    <ScenarioContext.Provider value={contextValue}>
       {children}
     </ScenarioContext.Provider>
   );
