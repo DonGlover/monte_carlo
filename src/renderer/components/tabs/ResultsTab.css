@@ -243,3 +243,31 @@
 .results-tab__text--bad {
   color: #dc3545;
 }
+
+.results-tab__actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.results-tab__action-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+  border-radius: 4px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.results-tab__action-btn:hover:not(:disabled) {
+  border-color: #4285f4;
+  color: #4285f4;
+  background: #f8f9ff;
+}
+
+.results-tab__action-btn:disabled {
+  color: #ccc;
+  cursor: not-allowed;
+}
