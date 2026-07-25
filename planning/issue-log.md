@@ -33,3 +33,23 @@ _Add new issues below as they arise._
 ### Note: Stock-lot/RSU contributions remain outside deterministic baseline scope
 - **Description:** Audit framework tables include RSU-driven contribution spikes in 2027/2028, but this deterministic engine test path does not ingest stock-lot cashflows directly.
 - **Resolution:** Baseline deterministic tests validate core simulation formulas without stock-lot integration. RSU contribution parity will require separate stock-lot-to-simulation integration work.
+
+---
+
+## [Date] July 2026
+
+### Issue: Equity allocation field accepted 5000% due to missing validation
+- **Description:** User entered `50` in an equity allocation field expecting 0–100. The value was accepted, leading to 5000% allocation in the simulation and logically impossible results.
+- **Resolution:** Implemented comprehensive two-tier input validation system:
+  1. Hard limits (errors) prevent saving logically impossible values (e.g., equity > 100%, negative raises).
+  2. Soft limits (warnings) alert users to historically unusual but valid values (e.g., salary > $1M/year).
+  3. Auto-focus and field reset on validation error for immediate correction.
+  4. Applied across 40+ numeric input fields throughout the app.
+
+### Issue: RMD start age validation not birthdate-aware
+- **Description:** App allowed setting RMD start age below IRS minimum for user's birth date (e.g., age 72 for someone born 1960 who must start at 75).
+- **Resolution:** Implemented dynamic RMD age validation:
+  1. Calculates minimum RMD age from birth date per SECURE 2.0 rules.
+  2. Rejects RMD start age below calculated minimum with error message.
+  3. Defaults to age 72 if birth date not provided.
+  4. Validation logic in PersonSection component with real-time calculation.
