@@ -118,6 +118,16 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Bond mean return must be between -100% and +100%',
     warning: 'Bond mean returns typically range -10% to +15%',
   },
+  annuity_expected_return: {
+    min: -100,
+    max: 100,
+    warnMin: -10,
+    warnMax: 15,
+    step: 0.1,
+    format: 'percent',
+    description: 'Annuity expected return must be between -100% and +100%',
+    warning: 'Annuity returns typically range -10% to +15%',
+  },
 
   // Inflation rates (typically 0-20%)
   inflation_mean: {
@@ -168,6 +178,15 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     max: 100,
     format: 'percent',
     description: 'Withholding percentage must be between 0% and 100%',
+  },
+
+  // Income stream amount (>= 0, warn if very high)
+  amount: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Income amount must be >= $0',
+    warning: 'Amount > $10M/month is unusual',
   },
 
   // Budget amounts (>= 0, warn if very high)
@@ -246,6 +265,46 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     max: 2100,
     format: 'year',
     description: 'Sale year must be between 1900 and 2100',
+  },
+  spending_start_year: {
+    min: 1900,
+    max: 2100,
+    format: 'year',
+    description: 'Spending start year must be between 1900 and 2100',
+  },
+  spending_phasedown_year: {
+    min: 1900,
+    max: 2100,
+    format: 'year',
+    description: 'Phase-down year must be between 1900 and 2100',
+  },
+
+  // Simulation settings (counts, seeds, etc)
+  trial_count: {
+    min: 1,
+    max: 100000,
+    step: 100,
+    format: 'count',
+    description: 'Trial count must be between 1 and 100,000',
+    warning: 'More trials take longer to run',
+  },
+  bootstrap_block_length: {
+    min: 1,
+    max: 1000,
+    format: 'count',
+    description: 'Block length must be between 1 and 1,000',
+  },
+  random_seed: {
+    min: 0,
+    max: 2147483647,
+    format: 'count',
+    description: 'Random seed must be between 0 and 2,147,483,647',
+  },
+  spending_phasedown_pct: {
+    min: 0,
+    max: 100,
+    format: 'percent',
+    description: 'Phase-down percentage must be between 0% and 100%',
   },
 };
 

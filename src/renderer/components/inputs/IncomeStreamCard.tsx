@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { IncomeStream, IncomeStreamType, AnnuityType } from '../../types/models';
+import { useFieldValidation } from '../../hooks/useFieldValidation';
 import './IncomeStreamCard.css';
 
 const STREAM_TYPES: { value: IncomeStreamType; label: string }[] = [
@@ -22,6 +23,7 @@ interface Props {
 
 export function IncomeStreamCard({ stream }: Props) {
   const { selectScenario, state } = useScenario();
+  const { validate, getError, getWarning } = useFieldValidation();
 
   async function save(field: string, value: unknown) {
     await api.incomeStreamUpsert({ id: stream.id, [field]: value });
@@ -85,6 +87,9 @@ export function IncomeStreamCard({ stream }: Props) {
               onBlur={e => {
                 const raw = e.target.value.replace(/,/g, '');
                 const val = raw === '' ? null : parseFloat(raw);
+                if (val !== null) {
+                  validate('amount', val);
+                }
                 if (val !== stream.amount) save('amount', val as any);
                 if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
               }}
@@ -92,14 +97,71 @@ export function IncomeStreamCard({ stream }: Props) {
               step="100"
             />
           </span>
+          {getError('amount') && (
+            <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+              {getError('amount')}
+            </div>
+          )}
+          {getWarning('amount') && (
+            <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+              {getWarning('amount')}
+            </div>
+          )}
         </div>
         <div className="income-stream-card__field">
           <label className="income-stream-card__label">Start Year</label>
-          <input type="number" defaultValue={stream.start_year ?? ''} onBlur={numBlur('start_year')} className="income-stream-card__input income-stream-card__input--w80" />
+          <input
+            type="number"
+            defaultValue={stream.start_year ?? ''}
+            onBlur={(e) => {
+              const val = e.target.value === '' ? null : parseFloat(e.target.value);
+              if (val !== null) {
+                validate('start_year', val);
+                if (val !== stream.start_year) save('start_year', val as any);
+              } else if (stream.start_year !== null) {
+                save('start_year', null);
+              }
+            }}
+            className="income-stream-card__input income-stream-card__input--w80"
+          />
+          {getError('start_year') && (
+            <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+              {getError('start_year')}
+            </div>
+          )}
+          {getWarning('start_year') && (
+            <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+              {getWarning('start_year')}
+            </div>
+          )}
         </div>
         <div className="income-stream-card__field">
           <label className="income-stream-card__label">End Year</label>
-          <input type="number" defaultValue={stream.end_year ?? ''} onBlur={numBlur('end_year')} className="income-stream-card__input income-stream-card__input--w80" placeholder="∞" />
+          <input
+            type="number"
+            defaultValue={stream.end_year ?? ''}
+            onBlur={(e) => {
+              const val = e.target.value === '' ? null : parseFloat(e.target.value);
+              if (val !== null) {
+                validate('end_year', val);
+                if (val !== stream.end_year) save('end_year', val as any);
+              } else if (stream.end_year !== null) {
+                save('end_year', null);
+              }
+            }}
+            className="income-stream-card__input income-stream-card__input--w80"
+            placeholder="∞"
+          />
+          {getError('end_year') && (
+            <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+              {getError('end_year')}
+            </div>
+          )}
+          {getWarning('end_year') && (
+            <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+              {getWarning('end_year')}
+            </div>
+          )}
         </div>
         <div className="income-stream-card__field">
           <label className="income-stream-card__label">COLA</label>
@@ -112,8 +174,37 @@ export function IncomeStreamCard({ stream }: Props) {
         </div>
         {!!stream.has_cola && stream.type !== 'ss' && (
           <div className="income-stream-card__field">
-            <label className="income-stream-card__label">COLA Effectiveness</label>
-            <input type="number" defaultValue={stream.cola_effectiveness} onBlur={numBlur('cola_effectiveness')} className="income-stream-card__input income-stream-card__input--w80" step="0.01" min="0" max="1" />
+            <label className="income-stream-card__label">COLA Effectiveness (%)</label>
+            <input
+              type="number"
+              defaultValue={stream.cola_effectiveness != null ? (stream.cola_effectiveness * 100).toFixed(1) : ''}
+              onBlur={(e) => {
+                const pctValue = e.target.value === '' ? null : parseFloat(e.target.value);
+                if (pctValue !== null) {
+                  validate('cola_effectiveness', pctValue);
+                  const decimalValue = pctValue / 100;
+                  if (decimalValue !== stream.cola_effectiveness) {
+                    save('cola_effectiveness', decimalValue);
+                  }
+                } else if (stream.cola_effectiveness !== null) {
+                  save('cola_effectiveness', null);
+                }
+              }}
+              className="income-stream-card__input income-stream-card__input--w80"
+              step="0.1"
+              min="0"
+              max="100"
+            />
+            {getError('cola_effectiveness') && (
+              <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+                {getError('cola_effectiveness')}
+              </div>
+            )}
+            {getWarning('cola_effectiveness') && (
+              <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                {getWarning('cola_effectiveness')}
+              </div>
+            )}
           </div>
         )}
         <div className="income-stream-card__field">
@@ -121,12 +212,33 @@ export function IncomeStreamCard({ stream }: Props) {
           <input
             type="number"
             defaultValue={stream.survivor_pct == null ? '' : String(stream.survivor_pct * 100)}
-            onBlur={pctBlur('survivor_pct')}
+            onBlur={(e) => {
+              const pctValue = e.target.value === '' ? null : parseFloat(e.target.value);
+              if (pctValue !== null) {
+                validate('survivor_pct', pctValue);
+                const decimalValue = pctValue / 100;
+                if (decimalValue !== stream.survivor_pct) {
+                  save('survivor_pct', decimalValue);
+                }
+              } else if (stream.survivor_pct !== null) {
+                save('survivor_pct', null);
+              }
+            }}
             className="income-stream-card__input income-stream-card__input--w80"
             step="1"
             min="0"
             max="100"
           />
+          {getError('survivor_pct') && (
+            <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+              {getError('survivor_pct')}
+            </div>
+          )}
+          {getWarning('survivor_pct') && (
+            <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+              {getWarning('survivor_pct')}
+            </div>
+          )}
         </div>
 
         {isAnnuity && (
@@ -155,6 +267,9 @@ export function IncomeStreamCard({ stream }: Props) {
                       onBlur={e => {
                         const raw = e.target.value.replace(/,/g, '');
                         const val = raw === '' ? null : parseFloat(raw);
+                        if (val !== null) {
+                          validate('balance', val);
+                        }
                         if (val !== stream.annuity_cost_basis) save('annuity_cost_basis', val as any);
                         if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
                       }}
@@ -162,10 +277,44 @@ export function IncomeStreamCard({ stream }: Props) {
                       step="100"
                     />
                   </span>
+                  {getError('balance') && (
+                    <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+                      {getError('balance')}
+                    </div>
+                  )}
+                  {getWarning('balance') && (
+                    <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                      {getWarning('balance')}
+                    </div>
+                  )}
                 </div>
                 <div className="income-stream-card__field">
-                  <label className="income-stream-card__label">Expected Return</label>
-                  <input type="number" defaultValue={stream.annuity_expected_return ?? ''} onBlur={numBlur('annuity_expected_return')} className="income-stream-card__input income-stream-card__input--w80" step="0.01" />
+                  <label className="income-stream-card__label">Expected Return (%)</label>
+                  <input
+                    type="number"
+                    defaultValue={stream.annuity_expected_return ?? ''}
+                    onBlur={(e) => {
+                      const val = e.target.value === '' ? null : parseFloat(e.target.value);
+                      if (val !== null) {
+                        validate('annuity_expected_return', val);
+                        if (val !== stream.annuity_expected_return) save('annuity_expected_return', val as any);
+                      } else if (stream.annuity_expected_return !== null) {
+                        save('annuity_expected_return', null);
+                      }
+                    }}
+                    className="income-stream-card__input income-stream-card__input--w80"
+                    step="0.1"
+                  />
+                  {getError('annuity_expected_return') && (
+                    <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+                      {getError('annuity_expected_return')}
+                    </div>
+                  )}
+                  {getWarning('annuity_expected_return') && (
+                    <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                      {getWarning('annuity_expected_return')}
+                    </div>
+                  )}
                 </div>
                 <div className="income-stream-card__field">
                   <label className="income-stream-card__label">Basis Recovered</label>
