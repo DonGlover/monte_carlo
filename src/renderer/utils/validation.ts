@@ -306,6 +306,111 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     format: 'percent',
     description: 'Phase-down percentage must be between 0% and 100%',
   },
+
+  // Person/salary fields
+  gross_salary: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Gross salary must be >= $0',
+    warning: 'Salary > $10M/year is unusual',
+  },
+  annual_raise_pct: {
+    min: -100,
+    max: 100,
+    warnMin: -50,
+    warnMax: 50,
+    step: 0.1,
+    format: 'percent',
+    description: 'Annual raise must be between -100% and +100%',
+    warning: 'Annual raises typically range -50% to +50%',
+  },
+  glide_path_amount: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Glide path amount must be >= $0',
+    warning: 'Glide path > $10M/year is unusual',
+  },
+  contrib_401k_pct: {
+    min: 0,
+    max: 100,
+    format: 'percent',
+    description: '401k contribution percentage must be between 0% and 100%',
+  },
+  contrib_employer_match_pct: {
+    min: 0,
+    max: 100,
+    format: 'percent',
+    description: 'Employer match percentage must be between 0% and 100%',
+  },
+  contrib_employer_match_cap: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Employer match cap must be >= $0',
+    warning: 'Match cap > $10M/year is unusual',
+  },
+  contrib_ira: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'IRA contribution must be >= $0',
+    warning: 'IRA contribution > $10M/year is unusual',
+  },
+  contrib_roth_ira: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Roth IRA contribution must be >= $0',
+    warning: 'Roth IRA contribution > $10M/year is unusual',
+  },
+  contrib_taxable: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Taxable contribution must be >= $0',
+    warning: 'Taxable contribution > $10M/year is unusual',
+  },
+  auto_escalation_rate: {
+    min: 0,
+    max: 100,
+    format: 'percent',
+    description: 'Auto escalation rate must be between 0% and 100%',
+  },
+  rmd_start_age: {
+    min: 18,
+    max: 150,
+    format: 'count',
+    description: 'RMD start age must be between 18 and 150',
+  },
+  retirement_year: {
+    min: 1900,
+    max: 2100,
+    format: 'year',
+    description: 'Retirement year must be between 1900 and 2100',
+  },
+  plan_through_year: {
+    min: 1900,
+    max: 2100,
+    format: 'year',
+    description: 'Plan through year must be between 1900 and 2100',
+  },
+  glide_path_year: {
+    min: 1900,
+    max: 2100,
+    format: 'year',
+    description: 'Glide path year must be between 1900 and 2100',
+  },
+
+  // Stock/lot fields
+  loss_carryforward: {
+    min: 0,
+    warnMax: 10000000,
+    format: 'currency',
+    description: 'Loss carryforward must be >= $0',
+    warning: 'Loss carryforward > $10M is unusual',
+  },
 };
 
 /**

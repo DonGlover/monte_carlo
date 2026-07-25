@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { BudgetItem } from '../../types/models';
+import { useFieldValidation } from '../../hooks/useFieldValidation';
 import './BudgetLineItem.css';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 
 export function BudgetLineItem({ item }: Props) {
   const { selectScenario, state } = useScenario();
+  const { validate, getError, getWarning } = useFieldValidation();
 
   async function save(field: string, value: unknown) {
     await api.budgetItemUpsert({ id: item.id, [field]: value });
@@ -23,6 +25,9 @@ export function BudgetLineItem({ item }: Props) {
   function numBlur(field: string) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
+      if (val != null && !isNaN(val)) {
+        validate(field, val);
+      }
       if (val !== (item as any)[field]) save(field, val);
     };
   }
@@ -41,16 +46,46 @@ export function BudgetLineItem({ item }: Props) {
       <td className="budget-line-item__num-cell">
         <div className="budget-line-item__currency-field">
           <input type="number" defaultValue={item.amount_targeted} onBlur={numBlur('amount_targeted')} className="budget-line-item__num-input" step="1" />
+          {getError('amount_targeted') && (
+            <div style={{ color: '#dc3545', fontSize: '10px', marginTop: '2px' }}>
+              {getError('amount_targeted')}
+            </div>
+          )}
+          {getWarning('amount_targeted') && (
+            <div style={{ color: '#ff9800', fontSize: '10px', marginTop: '2px' }}>
+              {getWarning('amount_targeted')}
+            </div>
+          )}
         </div>
       </td>
       <td className="budget-line-item__num-cell">
         <div className="budget-line-item__currency-field">
           <input type="number" defaultValue={item.amount_fallback} onBlur={numBlur('amount_fallback')} className="budget-line-item__num-input" step="1" />
+          {getError('amount_fallback') && (
+            <div style={{ color: '#dc3545', fontSize: '10px', marginTop: '2px' }}>
+              {getError('amount_fallback')}
+            </div>
+          )}
+          {getWarning('amount_fallback') && (
+            <div style={{ color: '#ff9800', fontSize: '10px', marginTop: '2px' }}>
+              {getWarning('amount_fallback')}
+            </div>
+          )}
         </div>
       </td>
       <td className="budget-line-item__num-cell">
         <div className="budget-line-item__currency-field">
           <input type="number" defaultValue={item.amount_lean} onBlur={numBlur('amount_lean')} className="budget-line-item__num-input" step="1" />
+          {getError('amount_lean') && (
+            <div style={{ color: '#dc3545', fontSize: '10px', marginTop: '2px' }}>
+              {getError('amount_lean')}
+            </div>
+          )}
+          {getWarning('amount_lean') && (
+            <div style={{ color: '#ff9800', fontSize: '10px', marginTop: '2px' }}>
+              {getWarning('amount_lean')}
+            </div>
+          )}
         </div>
       </td>
       <td className="budget-line-item__action-cell">

@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { StockLot } from '../../types/models';
+import { useFieldValidation } from '../../hooks/useFieldValidation';
 import './StockTables.css';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
   const { selectScenario, state } = useScenario();
+  const { validate, getError, getWarning } = useFieldValidation();
 
   async function addLot() {
     await api.stockLotUpsert({ scenario_id: scenarioId, lot_type: 'unvested' });
@@ -29,8 +31,16 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
   function numBlur(id: number, field: string, current: unknown) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
       const val = e.target.value === '' ? null : parseFloat(e.target.value);
+      const fieldKey = `${field}_${id}`;
+      if (val !== null) {
+        validate(fieldKey, val);
+      }
       if (val !== current) save(id, field, val);
     };
+  }
+
+  function getFieldKey(field: string, id: number): string {
+    return `${field}_${id}`;
   }
 
   function computeRow(lot: StockLot) {
@@ -80,10 +90,57 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
                   <td className="stock-table__td">
                     <input type="text" defaultValue={lot.vest_date ?? ''} onBlur={e => { if (e.target.value !== (lot.vest_date ?? '')) save(lot.id, 'vest_date', e.target.value || null); }} className="stock-table__input stock-table__input--date" placeholder="YYYY-MM-DD" />
                   </td>
-                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.shares ?? ''} onBlur={numBlur(lot.id, 'shares', lot.shares)} className="stock-table__num-input" /></td>
-                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.assumed_price ?? ''} onBlur={numBlur(lot.id, 'assumed_price', lot.assumed_price)} className="stock-table__num-input" step="0.01" /></td>
+                  <td className="stock-table__td stock-table__td--right">
+                    <div>
+                      <input type="number" defaultValue={lot.shares ?? ''} onBlur={numBlur(lot.id, 'shares', lot.shares)} className="stock-table__num-input" />
+                      {getError(getFieldKey('shares', lot.id)) && (
+                        <div style={{ color: '#dc3545', fontSize: '9px', marginTop: '1px' }}>
+                          {getError(getFieldKey('shares', lot.id))}
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="stock-table__td stock-table__td--right">
+                    <div>
+                      <input type="number" defaultValue={lot.assumed_price ?? ''} onBlur={numBlur(lot.id, 'assumed_price', lot.assumed_price)} className="stock-table__num-input" step="0.01" />
+                      {getError(getFieldKey('assumed_price', lot.id)) && (
+                        <div style={{ color: '#dc3545', fontSize: '9px', marginTop: '1px' }}>
+                          {getError(getFieldKey('assumed_price', lot.id))}
+                        </div>
+                      )}
+                    </div>
+                  </td>
                   <td className="stock-table__computed">{c.gross.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-                  <td className="stock-table__td stock-table__td--right"><input type="number" defaultValue={lot.withholding_pct ?? ''} onBlur={numBlur(lot.id, 'withholding_pct', lot.withholding_pct)} className="stock-table__num-input stock-table__num-input--short" step="0.01" min="0" max="1" /></td>
+                  <td className="stock-table__td stock-table__td--right">
+                    <div>
+                      <input
+                        type="number"
+                        defaultValue={lot.withholding_pct != null ? (lot.withholding_pct * 100).toFixed(1) : ''}
+                        onBlur={(e) => {
+                          const pctVal = e.target.value === '' ? null : parseFloat(e.target.value);
+                          const fieldKey = getFieldKey('withholding_pct', lot.id);
+                          if (pctVal !== null) {
+                            validate(fieldKey, pctVal);
+                            const decVal = pctVal / 100;
+                            if (decVal !== lot.withholding_pct) {
+                              save(lot.id, 'withholding_pct', decVal);
+                            }
+                          } else if (lot.withholding_pct !== null) {
+                            save(lot.id, 'withholding_pct', null);
+                          }
+                        }}
+                        className="stock-table__num-input stock-table__num-input--short"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                      />
+                      {getError(getFieldKey('withholding_pct', lot.id)) && (
+                        <div style={{ color: '#dc3545', fontSize: '9px', marginTop: '1px' }}>
+                          {getError(getFieldKey('withholding_pct', lot.id))}
+                        </div>
+                      )}
+                    </div>
+                  </td>
                   <td className="stock-table__computed">{c.netCash.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
                   <td className="stock-table__td stock-table__td--center">
                     <input

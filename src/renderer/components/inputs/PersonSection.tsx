@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { Person } from '../../types/models';
+import { useFieldValidation } from '../../hooks/useFieldValidation';
 import './PersonSection.css';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 export function PersonSection({ person, slotLabel }: Props) {
   const { selectScenario, state } = useScenario();
+  const { validate, getError, getWarning } = useFieldValidation();
 
   async function save(field: string, value: unknown) {
     await api.personUpsert({ id: person.id, scenario_id: person.scenario_id, slot: person.slot, [field]: value });
@@ -21,6 +23,9 @@ export function PersonSection({ person, slotLabel }: Props) {
       const raw = e.target.value;
       if (type === 'number') {
         const val = raw === '' ? null : parseFloat(raw);
+        if (val !== null) {
+          validate(field, val);
+        }
         if (val !== (person as any)[field]) save(field, val);
       } else {
         if (raw !== ((person as any)[field] ?? '')) save(field, raw || null);
@@ -54,30 +59,57 @@ export function PersonSection({ person, slotLabel }: Props) {
           <div key={f.key} className="person-section__field">
             <label className="person-section__label">{f.label}</label>
             {f.isMoney ? (
-              <span className="person-section__input-wrap">
-                <span className="person-section__dollar">$</span>
+              <div>
+                <span className="person-section__input-wrap">
+                  <span className="person-section__dollar">$</span>
+                  <input
+                    type="text"
+                    defaultValue={(person as any)[f.key] != null ? (person as any)[f.key].toLocaleString() : ''}
+                    onBlur={e => {
+                      const raw = e.target.value.replace(/,/g, '');
+                      const val = raw === '' ? null : parseFloat(raw);
+                      if (val !== null) {
+                        validate(f.key, val);
+                      }
+                      if (val !== (person as any)[f.key]) save(f.key, val);
+                      if (val != null && !isNaN(val)) e.target.value = val.toLocaleString();
+                    }}
+                    className={`person-section__input person-section__input--w${f.width ?? 100}`}
+                    placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
+                  />
+                </span>
+                {getError(f.key) && (
+                  <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+                    {getError(f.key)}
+                  </div>
+                )}
+                {getWarning(f.key) && (
+                  <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                    {getWarning(f.key)}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
                 <input
-                  type="text"
-                  defaultValue={(person as any)[f.key] != null ? (person as any)[f.key].toLocaleString() : ''}
-                  onBlur={e => {
-                    const raw = e.target.value.replace(/,/g, '');
-                    const val = raw === '' ? null : parseFloat(raw);
-                    if (val !== (person as any)[f.key]) save(f.key, val);
-                    if (val != null && !isNaN(val)) e.target.value = val.toLocaleString();
-                  }}
+                  type={f.type === 'number' ? 'number' : 'text'}
+                  defaultValue={(person as any)[f.key] ?? ''}
+                  onBlur={handleBlur(f.key, f.type)}
                   className={`person-section__input person-section__input--w${f.width ?? 100}`}
                   placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
+                  step={f.key.includes('pct') || f.key.includes('rate') ? '0.01' : undefined}
                 />
-              </span>
-            ) : (
-              <input
-                type={f.type === 'number' ? 'number' : 'text'}
-                defaultValue={(person as any)[f.key] ?? ''}
-                onBlur={handleBlur(f.key, f.type)}
-                className={`person-section__input person-section__input--w${f.width ?? 100}`}
-                placeholder={f.type === 'text' ? 'YYYY-MM-DD' : ''}
-                step={f.key.includes('pct') || f.key.includes('rate') ? '0.01' : undefined}
-              />
+                {f.type === 'number' && getError(f.key) && (
+                  <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
+                    {getError(f.key)}
+                  </div>
+                )}
+                {f.type === 'number' && getWarning(f.key) && (
+                  <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px' }}>
+                    {getWarning(f.key)}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         ))}
