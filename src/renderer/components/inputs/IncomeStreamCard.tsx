@@ -88,7 +88,8 @@ export function IncomeStreamCard({ stream }: Props) {
                 const raw = e.target.value.replace(/,/g, '');
                 const val = raw === '' ? null : parseFloat(raw);
                 if (val !== null) {
-                  validate('amount', val);
+                  const isValid = validate('amount', val);
+                  if (!isValid) return;
                 }
                 if (val !== stream.amount) save('amount', val as any);
                 if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
@@ -116,7 +117,8 @@ export function IncomeStreamCard({ stream }: Props) {
             onBlur={(e) => {
               const val = e.target.value === '' ? null : parseFloat(e.target.value);
               if (val !== null) {
-                validate('start_year', val);
+                const isValid = validate('start_year', val);
+                if (!isValid) return;
                 if (val !== stream.start_year) save('start_year', val as any);
               } else if (stream.start_year !== null) {
                 save('start_year', null);
@@ -143,7 +145,8 @@ export function IncomeStreamCard({ stream }: Props) {
             onBlur={(e) => {
               const val = e.target.value === '' ? null : parseFloat(e.target.value);
               if (val !== null) {
-                validate('end_year', val);
+                const isValid = validate('end_year', val);
+                if (!isValid) return;
                 if (val !== stream.end_year) save('end_year', val as any);
               } else if (stream.end_year !== null) {
                 save('end_year', null);
@@ -181,7 +184,8 @@ export function IncomeStreamCard({ stream }: Props) {
               onBlur={(e) => {
                 const pctValue = e.target.value === '' ? null : parseFloat(e.target.value);
                 if (pctValue !== null) {
-                  validate('cola_effectiveness', pctValue);
+                  const isValid = validate('cola_effectiveness', pctValue);
+                  if (!isValid) return;
                   const decimalValue = pctValue / 100;
                   if (decimalValue !== stream.cola_effectiveness) {
                     save('cola_effectiveness', decimalValue);
@@ -215,7 +219,8 @@ export function IncomeStreamCard({ stream }: Props) {
             onBlur={(e) => {
               const pctValue = e.target.value === '' ? null : parseFloat(e.target.value);
               if (pctValue !== null) {
-                validate('survivor_pct', pctValue);
+                const isValid = validate('survivor_pct', pctValue);
+                if (!isValid) return;
                 const decimalValue = pctValue / 100;
                 if (decimalValue !== stream.survivor_pct) {
                   save('survivor_pct', decimalValue);
@@ -268,7 +273,11 @@ export function IncomeStreamCard({ stream }: Props) {
                         const raw = e.target.value.replace(/,/g, '');
                         const val = raw === '' ? null : parseFloat(raw);
                         if (val !== null) {
-                          validate('balance', val);
+                          const isValid = validate('balance', val);
+                          if (!isValid) {
+                            if (!isNaN(val)) e.target.value = val.toLocaleString();
+                            return;
+                          }
                         }
                         if (val !== stream.annuity_cost_basis) save('annuity_cost_basis', val as any);
                         if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
@@ -296,7 +305,8 @@ export function IncomeStreamCard({ stream }: Props) {
                     onBlur={(e) => {
                       const val = e.target.value === '' ? null : parseFloat(e.target.value);
                       if (val !== null) {
-                        validate('annuity_expected_return', val);
+                        const isValid = validate('annuity_expected_return', val);
+                        if (!isValid) return;
                         if (val !== stream.annuity_expected_return) save('annuity_expected_return', val as any);
                       } else if (stream.annuity_expected_return !== null) {
                         save('annuity_expected_return', null);

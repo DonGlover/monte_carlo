@@ -42,8 +42,15 @@ export function SimulationAssumptions() {
       let displayVal = raw === '' ? null : parseFloat(raw);
 
       // Validate on displayed value (for percentages, this is 0-100)
+      // Returns false if hard limit violated (error), true if valid or just warning
+      let isValid = true;
       if (displayVal !== null) {
-        validate(key, displayVal);
+        isValid = validate(key, displayVal);
+      }
+
+      // Only proceed with save if validation passed (no hard limit errors)
+      if (!isValid) {
+        return; // Hard limit error, don't save
       }
 
       // Convert to storage value

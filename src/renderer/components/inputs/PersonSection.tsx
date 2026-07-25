@@ -24,7 +24,8 @@ export function PersonSection({ person, slotLabel }: Props) {
       if (type === 'number') {
         const val = raw === '' ? null : parseFloat(raw);
         if (val !== null) {
-          validate(field, val);
+          const isValid = validate(field, val);
+          if (!isValid) return;
         }
         if (val !== (person as any)[field]) save(field, val);
       } else {
@@ -69,7 +70,11 @@ export function PersonSection({ person, slotLabel }: Props) {
                       const raw = e.target.value.replace(/,/g, '');
                       const val = raw === '' ? null : parseFloat(raw);
                       if (val !== null) {
-                        validate(f.key, val);
+                        const isValid = validate(f.key, val);
+                        if (!isValid) {
+                          if (!isNaN(val)) e.target.value = val.toLocaleString();
+                          return;
+                        }
                       }
                       if (val !== (person as any)[f.key]) save(f.key, val);
                       if (val != null && !isNaN(val)) e.target.value = val.toLocaleString();

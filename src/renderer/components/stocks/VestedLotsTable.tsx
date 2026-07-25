@@ -33,7 +33,8 @@ export function VestedLotsTable({ lots, scenarioId }: Props) {
       const val = e.target.value === '' ? null : parseFloat(e.target.value);
       const fieldKey = `${field}_${id}`;
       if (val !== null) {
-        validate(fieldKey, val);
+        const isValid = validate(fieldKey, val);
+        if (!isValid) return;
       }
       if (val !== current) save(id, field, val);
     };
