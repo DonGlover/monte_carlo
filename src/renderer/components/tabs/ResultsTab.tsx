@@ -145,23 +145,24 @@ export function ResultsTab() {
 
   // --- End simulation run controls ---
 
-  const loadRuns = useCallback(async () => {
-    if (!scenario) return;
-    const data = await api.simulationRuns(scenario.id);
-    setRuns(data);
-    setSelectedRun(prev => {
-      if (data.length === 0) return null;
-      if (prev && data.some(run => run.id === prev.id)) {
-        const same = data.find(run => run.id === prev.id);
-        return same ?? data[0];
-      }
-      return data[0];
-    });
-  }, [scenario]);
-
   useEffect(() => {
+    if (!scenario) return;
+
+    const loadRuns = async () => {
+      const data = await api.simulationRuns(scenario.id);
+      setRuns(data);
+      setSelectedRun(prev => {
+        if (data.length === 0) return null;
+        if (prev && data.some(run => run.id === prev.id)) {
+          const same = data.find(run => run.id === prev.id);
+          return same ?? data[0];
+        }
+        return data[0];
+      });
+    };
+
     loadRuns();
-  }, [loadRuns]);
+  }, [scenario]);
 
   // Load trial data for the latest run of each engine type (for outcome distribution)
   useEffect(() => {
@@ -223,8 +224,11 @@ export function ResultsTab() {
   const handleDeleteRun = async (runId: number) => {
     if (!window.confirm('Delete this simulation run and all its trial results? This cannot be undone.')) return;
     await api.simulationDeleteRun(runId);
-    await loadRuns();
-    setSelectedRun(runs.length > 1 ? runs.find(r => r.id !== runId) ?? null : null);
+    if (scenario) {
+      const data = await api.simulationRuns(scenario.id);
+      setRuns(data);
+      setSelectedRun(data.length > 1 ? data.find(r => r.id !== runId) ?? null : null);
+    }
   };
 
   const handlePrint = async (mode: 'results-only' | 'full-report') => {
