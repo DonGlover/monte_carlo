@@ -336,10 +336,14 @@ export const PrintReport: React.FC<PrintReportProps> = ({ run, scenario, mode })
             <h3 style={{ fontSize: '12pt', marginBottom: '0.5rem', borderBottom: '1px solid #333' }}>Equity Allocation Strategy</h3>
             <div style={{ fontSize: '9pt', marginBottom: '0.75rem' }}>
               <div style={{ marginBottom: '0.3rem' }}>
-                <span style={{ fontWeight: 'bold' }}>Pre-Retirement:</span> {formatPercent(getValue('pre_retirement_equity_alloc'), 1)} (applies to all accounts)
+                <span style={{ fontWeight: 'bold' }}>Pre-Retirement:</span> {formatPercent(getValue('pre_retirement_equity_alloc'), 1)}
+                <br />
+                <span style={{ color: '#666', fontSize: '8pt' }}>applies to all accounts during pre-retirement phase</span>
               </div>
               <div style={{ marginBottom: '0.3rem' }}>
-                <span style={{ fontWeight: 'bold' }}>Post-Retirement:</span> {formatPercent(getValue('post_retirement_equity_alloc'), 1)} (default; overridden per account below)
+                <span style={{ fontWeight: 'bold' }}>Post-Retirement:</span> {formatPercent(getValue('post_retirement_equity_alloc'), 1)} (scenario default)
+                <br />
+                <span style={{ color: '#666', fontSize: '8pt' }}>used by all accounts unless overridden below; see Simulation Parameters section for source</span>
               </div>
             </div>
           </div>
