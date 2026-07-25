@@ -47,6 +47,21 @@ export function SimulationAssumptions() {
       let raw = e.target.value;
       let displayVal = raw === '' ? null : parseFloat(raw);
 
+      // Explicitly reject NaN and Infinity
+      if (displayVal !== null && (isNaN(displayVal) || !isFinite(displayVal))) {
+        const savedVal = getVal(key);
+        if (savedVal != null && percentFields.includes(key)) {
+          e.target.value = (parseFloat(savedVal as any) * 100).toFixed(2);
+        } else if (savedVal != null) {
+          e.target.value = String(savedVal);
+        } else {
+          e.target.value = '';
+        }
+        validate(key, displayVal); // Trigger validation to show error
+        setTimeout(() => e.target.focus(), 0);
+        return;
+      }
+
       // Validate on displayed value (for percentages, this is 0-100)
       // Returns false if hard limit violated (error), true if valid or just warning
       let isValid = true;
