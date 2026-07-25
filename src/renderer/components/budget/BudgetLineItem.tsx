@@ -28,6 +28,8 @@ export function BudgetLineItem({ item }: Props) {
       if (val != null && !isNaN(val)) {
         const isValid = validate(field, val);
         if (!isValid) {
+          // Reset to saved value on validation error
+          e.target.value = String((item as any)[field] ?? 0);
           setTimeout(() => e.target.focus(), 0);
           return;
         }
