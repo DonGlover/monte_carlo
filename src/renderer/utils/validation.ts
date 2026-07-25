@@ -441,25 +441,25 @@ export function validateNumericInput(
   if (rule.min !== undefined && numValue < rule.min) {
     return {
       valid: false,
-      error: `Value must be at least ${rule.min}. ${rule.description}`,
+      error: `Must be ≥ ${rule.min}`,
     };
   }
 
   if (rule.max !== undefined && numValue > rule.max) {
     return {
       valid: false,
-      error: `Value must be at most ${rule.max}. ${rule.description}`,
+      error: `Must be ≤ ${rule.max}`,
     };
   }
 
   // Soft limits (warnings)
   let warning: string | undefined;
   if (rule.warnMin !== undefined && numValue < rule.warnMin) {
-    warning = `⚠️ ${rule.warning || 'Unusual value'} (typically >= ${rule.warnMin})`;
+    warning = rule.warning || `Typically ≥ ${rule.warnMin}`;
   }
 
   if (rule.warnMax !== undefined && numValue > rule.warnMax) {
-    warning = `⚠️ ${rule.warning || 'Unusual value'} (typically <= ${rule.warnMax})`;
+    warning = rule.warning || `Typically ≤ ${rule.warnMax}`;
   }
 
   return { valid: true, warning };
