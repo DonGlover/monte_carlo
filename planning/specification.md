@@ -13,6 +13,7 @@
 
 | Version | Changes |
 |---|---|
+| v1.4  July 2026 | Two-tier input validation framework added: hard limits (errors prevent save) and soft limits (warnings allow save). Validation rules for 40+ numeric fields with realistic bounds. Dynamic RMD age calculation per SECURE 2.0 based on birth date. Annual raise negatives disallowed. Input validation auto-focus and reset-on-error UX. Section 14 added. |
 | v1.3  April 2026 | Per-person RMD start age derived from IRS SECURE 2.0 rules (replaces single global input). `rmd_start_age` column added to persons table. Simulation Assumptions global RMD field removed. Known Model Differences section added. Three decisions log entries added. Section 10 updated to reflect app-complete status. |
 | v1.2  April 2026 | Spec backfilled to match current app: (1) Sidebar scenario renaming and simulation run deletion added; (2) Sidebar UI/UX fixes (scrollable, bottom buttons always visible); (3) Results tab run deletion; (4) Minor UI/behavioral adjustments throughout; (5) Spec now reflects all implemented features and current UI. |
 | v1.1  March 2026 | Three additions: (1) accounts table replacing flat balance fields on persons, supporting multiple 401k/IRA/brokerage accounts each with individual allocation. (2) Qualified vs non-qualified annuity tax treatment fields on income_streams. (3) Tweakable field annotation pattern for Quick Inputs hover notes. Dataset decision added to decisions log. |
@@ -1045,6 +1046,112 @@ The 8-year deterministic audit was run after all corrections. Results:
 - Depletion year: exact match across 10 test scenarios
 
 The audit test file is the canonical regression guard. Any change to the simulation engine must pass the audit suite before being considered correct.
+
+---
+
+## 14. Input Validation Framework
+
+The application uses a two-tier input validation system to catch data entry errors and warn users about unusual assumptions without blocking legitimate edge-case scenarios.
+
+### 14.1 Validation Architecture
+
+**Source:** `src/renderer/utils/validation.ts` defines `VALIDATION_RULES` — a record mapping field names to validation constraints.
+
+**Validation Hook:** `src/renderer/hooks/useFieldValidation.ts` provides `validate(fieldName, value)` which:
+1. Returns `{ valid: true }` if value is empty (all fields optional)
+2. Checks hard limits (min/max) → returns `{ valid: false, error: "..." }` if violated
+3. Checks soft limits (warnMin/warnMax) → returns `{ valid: true, warning: "..." }` if exceeded
+4. Returns the first error encountered; warnings are independent
+
+**Component Integration:** Input handlers call `validate()` on blur. If validation fails, the input:
+- Is reset to its saved value
+- Shows an error message (auto-focuses the field)
+- Prevents save via early return
+
+If validation succeeds, the value is saved.
+
+### 14.2 Hard Limits (Errors)
+
+Hard limits are logically impossible values. Violations are rejected and prevent save:
+
+| Field | Min | Max | Rationale |
+|---|---|---|---|
+| `equity_alloc_pct` | 0 | 100 | Cannot be outside 0-100% |
+| `pre_retirement_equity_alloc` | 0 | 100 | Cannot be outside 0-100% |
+| `post_retirement_equity_alloc` | 0 | 100 | Cannot be outside 0-100% |
+| `cola_effectiveness` | 0 | 100 | Cannot be outside 0-100% |
+| `ss_cola_effectiveness` | 0 | 100 | Cannot be outside 0-100% |
+| `survivor_pct` | 0 | 100 | Cannot be outside 0-100% |
+| `effective_income_tax_rate` | 0 | 100 | Tax rate bounded 0-100% |
+| `state_income_tax_rate` | 0 | 100 | Tax rate bounded 0-100% |
+| `capital_gains_rate` | 0 | 100 | Tax rate bounded 0-100% |
+| `spending_flexibility_pct` | 0 | 100 | Cannot exceed 100% flexibility |
+| `withholding_pct` | 0 | 100 | Tax withholding 0-100% |
+| `cash_reserve_rate` | -100 | 100 | Cannot exceed ±100% return |
+| `equity_mean` | -100 | 100 | Cannot exceed ±100% return |
+| `bond_mean` | -100 | 100 | Cannot exceed ±100% return |
+| `annuity_expected_return` | -100 | 100 | Cannot exceed ±100% return |
+| `annual_raise_pct` | 0 | 50 | No negative raises (salary decline via lower initial value or end income stream) |
+| `rmd_start_age` | 59 | 150 | Earliest 401k withdrawal age; max reasonable age |
+| `trial_count` | 1 | 100,000 | Practical bounds on simulation iterations |
+| `bootstrap_block_length` | 1 | 1,000 | Historical data block size bounds |
+| `random_seed` | 0 | 2,147,483,647 | 32-bit signed integer bound |
+| `amount` (income) | 0 | ∞ | Cannot be negative |
+| `balance` (accounts) | 0 | ∞ | Cannot be negative |
+| `shares` | 0 | ∞ | Cannot be negative |
+| `cost_basis_per_share` | 0 | ∞ | Cannot be negative |
+| `assumed_price` | 0 | ∞ | Cannot be negative |
+| `loss_carryforward` | 0 | ∞ | Cannot be negative |
+| Year fields | 1900 | 2100 | Reasonable calendar bounds |
+
+### 14.3 Soft Limits (Warnings)
+
+Soft limits are realistic historical bounds. Violations are accepted but warned:
+
+| Field | Warn Min | Warn Max | Rationale |
+|---|---|---|---|
+| `gross_salary` | — | $1M/year | $1M+ is unusual for a salary field |
+| `annual_raise_pct` | — | 20% | Raises typically ≤20% annually |
+| `glide_path_amount` | — | $1M/year | Rare to glide to $1M/year |
+| `contrib_employer_match_cap` | — | $100k/year | Match caps rarely exceed $100k |
+| `contrib_ira` | — | $100k/year | IRA contributions bounded by IRS limits |
+| `contrib_roth_ira` | — | $100k/year | Roth contributions bounded by IRS limits |
+| `contrib_taxable` | — | $1M/year | Unusual to invest $1M+/year into taxable |
+| `cash_reserve_rate` | -5% | 10% | Historical cash rates rarely exceed ±5–10% |
+| `equity_mean` | -50% | 50% | Equity returns typically −50% to +50% |
+| `bond_mean` | -10% | 15% | Bond returns typically −10% to +15% |
+| `annuity_expected_return` | -10% | 15% | Annuity rates typically −10% to +15% |
+| `equity_stddev` | — | 25% | Equity volatility typically 15–25% |
+| `bond_stddev` | — | 15% | Bond volatility typically 5–15% |
+| `inflation_stddev` | — | 5% | Inflation volatility typically 1–5% |
+| `amount` (income) | — | $1M/month | $1M/month income is extraordinary |
+| `amount_targeted` (budget) | — | $10M/month | Budget items rarely exceed $10M/month |
+| `amount_fallback` (budget) | — | $10M/month | Budget items rarely exceed $10M/month |
+| `amount_lean` (budget) | — | $10M/month | Budget items rarely exceed $10M/month |
+| `balance` (accounts) | — | $10M | Account balances rarely exceed $10M |
+| `loss_carryforward` | — | $10M | Loss carryforwards rarely exceed $10M |
+| `rmd_start_age` | 72 (dynamic) | — | Min age depends on birth year per SECURE 2.0 |
+
+### 14.4 Dynamic RMD Validation
+
+**Special case:** `rmd_start_age` validation is context-dependent, based on the person's birth date per IRS SECURE 2.0 rules:
+
+- Born **before 1/1/1951**: min RMD age **72**
+- Born **1/1/1951–12/31/1959**: min RMD age **73**
+- Born **1/1/1960+**: min RMD age **75**
+- **No birth date**: default to **72**
+
+If user enters `rmd_start_age` below the calculated minimum, the value is rejected with an error. This is a hard limit — RMD start age is mandated by IRS rules. The validation is implemented in `PersonSection.tsx` via `calculateRmdAgeRequirement()` which examines the person's `birth_date` field.
+
+### 14.5 UI/UX Integration
+
+**Validation on blur:** All input handlers validate when the user leaves the field (onBlur event).
+
+**Error display:** Validation errors appear below the input in red text. The invalid value is replaced with the previous saved value. The input auto-focuses so the user can immediately correct it.
+
+**Warning display:** Validation warnings appear below the input in orange text. The value is accepted and saved. The user remains in control — they can override the warning if they have a reason to model an unusual scenario.
+
+**All fields optional:** The app treats all fields as optional in terms of null/undefined acceptance. However, certain fields are required for the simulation to run (e.g., at least one person, at least one account, at least one budget item). Missing required data is flagged separately in the Results tab warning box, not by input validation.
 
 ---
 
