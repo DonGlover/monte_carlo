@@ -86,6 +86,23 @@ export function QuickInputsPanel() {
             className={`quick-inputs__input quick-inputs__input--w${width}`}
             onBlur={e => {
               let displayVal = parseFloat(e.target.value);
+
+              // Explicitly reject NaN and Infinity
+              if (isNaN(displayVal) || !isFinite(displayVal)) {
+                // Reset to saved value
+                if (isPercent && ann.value != null) {
+                  e.target.value = (ann.value * 100).toFixed(2);
+                } else if (ann.value != null) {
+                  e.target.value = String(ann.value);
+                } else {
+                  e.target.value = '';
+                }
+                // Trigger validation to show error
+                validate(key as string, displayVal);
+                setTimeout(() => e.target.focus(), 0);
+                return;
+              }
+
               if (!isNaN(displayVal)) {
                 // Validate on display value (for percentages, this is 0-100)
                 const isValid = validate(key as string, displayVal);
