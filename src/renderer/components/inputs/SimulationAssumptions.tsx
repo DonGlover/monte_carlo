@@ -46,12 +46,12 @@ export function SimulationAssumptions() {
       let isValid = true;
       if (displayVal !== null) {
         isValid = validate(key, displayVal);
-        console.log(`[Validation] ${key}: displayVal=${displayVal}, isValid=${isValid}, error=${getError(key)}`);
+        alert(`Validation: ${key}=${displayVal}, valid=${isValid}`);
       }
 
       // Only proceed with save if validation passed (no hard limit errors)
       if (!isValid) {
-        console.log(`[Validation] Blocking save for ${key} due to validation error`);
+        alert(`BLOCKED: Cannot save ${key} - validation error`);
         return; // Hard limit error, don't save
       }
 
