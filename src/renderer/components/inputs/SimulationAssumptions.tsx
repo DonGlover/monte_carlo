@@ -185,7 +185,10 @@ export function SimulationAssumptions() {
                           const decimals = threeDecimalFields.includes(f.key) ? 3 : 2;
                           return (parseFloat(v as any) * 100).toFixed(decimals);
                         })()}
-                        onBlur={numBlur(f.key, f.annotated)}
+                        onBlur={(e) => {
+                          alert(`Direct onBlur test: ${f.key}`);
+                          numBlur(f.key, f.annotated)(e);
+                        }}
                         className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
                         step={f.step ? (parseFloat(f.step) * 100).toString() : undefined}
                       />
