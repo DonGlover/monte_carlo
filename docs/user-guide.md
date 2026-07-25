@@ -9,18 +9,19 @@
 1. [Overview](#1-overview)
 2. [Getting Started](#2-getting-started)
 3. [Application Layout](#3-application-layout)
-4. [Managing Scenarios](#4-managing-scenarios)
-5. [Inputs Tab](#5-inputs-tab)
-6. [Budget Tab](#6-budget-tab)
-7. [Stocks Tab](#7-stocks-tab)
-8. [Results Tab](#8-results-tab)
-9. [Quick Inputs Panel](#9-quick-inputs-panel)
-10. [Running a Simulation](#10-running-a-simulation)
-11. [Understanding Results](#11-understanding-results)
-12. [Keyboard Shortcuts](#12-keyboard-shortcuts)
-13. [Resetting the Application](#13-resetting-the-application)
-14. [Key Concepts and Modeling Decisions](#14-key-concepts-and-modeling-decisions)
-15. [Common Interpretation Mistakes](#15-common-interpretation-mistakes)
+4. [Input Validation](#4-input-validation)
+5. [Managing Scenarios](#5-managing-scenarios)
+6. [Inputs Tab](#6-inputs-tab)
+7. [Budget Tab](#7-budget-tab)
+8. [Stocks Tab](#8-stocks-tab)
+9. [Results Tab](#9-results-tab)
+10. [Quick Inputs Panel](#10-quick-inputs-panel)
+11. [Running a Simulation](#11-running-a-simulation)
+12. [Understanding Results](#12-understanding-results)
+13. [Keyboard Shortcuts](#13-keyboard-shortcuts)
+14. [Resetting the Application](#14-resetting-the-application)
+15. [Key Concepts and Modeling Decisions](#15-key-concepts-and-modeling-decisions)
+16. [Common Interpretation Mistakes](#16-common-interpretation-mistakes)
 
 - [Appendix A: Importing a Scenario from JSON](#appendix-a-importing-a-scenario-from-json)
 
@@ -64,7 +65,44 @@ When no scenario is selected, the content area shows a prompt to create or selec
 
 ---
 
-## 4. Managing Scenarios
+## 4. Input Validation
+
+The app uses a two-tier validation system to catch data entry errors and warn you about unusual assumptions:
+
+### Hard Limits (Errors)
+
+**Hard limits** are absolute bounds on input values. Entering a value outside these limits produces an **error**:
+
+- The invalid value is **rejected** — you cannot save it
+- The input field is **reset** to its previous value
+- An error message explains the constraint
+- The field **auto-focuses** so you can immediately correct it
+
+Examples:
+- Equity allocation must be 0–100% (you cannot enter 50 as 5000%)
+- Annual raise must be 0–50% (negative raises are not allowed)
+- Equity returns must be −100% to +100% (you cannot enter 500% equity gain)
+
+Hard limits exist for *logically impossible* values — values that would break the simulation engine or represent clear data entry mistakes.
+
+### Soft Limits (Warnings)
+
+**Soft limits** are realistic bounds based on historical norms. Entering a value outside soft limits produces a **warning**:
+
+- The value is **accepted** — you can save it
+- A warning message appears explaining why this value is unusual
+- You remain in control — you can model abnormal scenarios if you have a reason
+
+Examples:
+- Salary > $1M/year triggers a warning (unusual but possible)
+- Bond returns > 15% trigger a warning (historically rare)
+- RMD start age below the age calculated from your birth date triggers an error (IRS rules are absolute)
+
+Soft limits help you catch typos and unrealistic assumptions without forcing you to abandon valid edge-case scenarios.
+
+---
+
+## 5. Managing Scenarios
 
 ### Creating a scenario
 
@@ -93,16 +131,16 @@ Right-click any scenario card to access:
 
 ---
 
-## 5. Inputs Tab
+## 6. Inputs Tab
 
 The Inputs tab is where you enter everything about your household. It is organized into four sections:
 
-### 5.1 Household
+### 6.1 Household
 
 - **Household Type** — toggle between **Single** and **Couple**. Switching to Single removes the second person and their accounts and income streams. Switching to Couple creates a second person slot.
 - **Current Year** — the starting year for the simulation projection.
 
-### 5.2 Person
+### 6.2 Person
 
 For each person in the household, you can configure:
 
@@ -111,8 +149,8 @@ For each person in the household, you can configure:
 | Birth date | Used to derive age at each projected year and to determine the IRS SECURE 2.0 RMD start age automatically. |
 | Retirement year | The year employment income ends. |
 | Plan through year | The end of the simulation horizon for this person. Use the longer-lived person's horizon for couples. |
-| Gross salary | Current annual gross income before retirement. |
-| Annual raise % | Expected yearly salary increase as a percentage. |
+| Gross salary | Current annual gross income before retirement. Maximum $1M/year (warnings for unusual values). |
+| Annual raise % | Expected yearly salary increase as a percentage (0–50%). Negative raises are not allowed — if salary is expected to decline, set a lower initial salary or end the income stream at an earlier retirement year. |
 | Glide path year / amount | Optional: year and salary amount when income begins stepping down toward retirement. |
 | 401k contribution % | Employee contribution rate as a percentage of gross salary. |
 | Employer match % / cap | Employer match rate and the salary percentage cap it applies to. |
@@ -125,9 +163,17 @@ For each person in the household, you can configure:
 
 Fields save automatically when you leave them (on blur).
 
-**RMD start age and SECURE 2.0:** The app determines each person's RMD start age individually from their birth date. Under SECURE 2.0, the required beginning age is 73 for those born 1951–1959, and 75 for those born 1960 or later. The per-person calculation means that in a couple, each spouse can have a different RMD start age if their birth years straddle a boundary. The override field exists for edge cases; leave it blank for standard situations.
+**RMD start age and SECURE 2.0:** The app determines each person's RMD start age individually from their birth date:
 
-### 5.3 Accounts
+- Born **before January 1, 1951** → RMD starts at age **72**
+- Born **January 1, 1951 – December 31, 1959** → RMD starts at age **73**
+- Born **January 1, 1960 or later** → RMD starts at age **75**
+
+The per-person calculation means that in a couple, each spouse can have a different RMD start age if their birth years straddle a boundary. If birth date is not provided, the app defaults to age 72 (the earliest RMD age).
+
+**Validation:** If you attempt to enter an RMD start age below the calculated minimum for that person's birth year, the value will be rejected with an error. This is a hard limit — RMD ages are determined by IRS rules, not optional. The **RMD start age override** field exists for edge cases only; leave it blank for standard situations.
+
+### 6.3 Accounts
 
 Each person can have multiple investment accounts. Click **+ Add Account** under the person's section to add one.
 
@@ -153,7 +199,7 @@ Each person can have multiple investment accounts. Click **+ Add Account** under
 | Roth IRA | Tax-free | No |
 | Taxable | Capital gains tax on gain above cost basis | No |
 
-### 5.4 Income Streams
+### 6.4 Income Streams
 
 Each person can have multiple guaranteed income streams. Click **+ Add Stream** to add one.
 
@@ -181,11 +227,11 @@ Each person can have multiple guaranteed income streams. Click **+ Add Stream** 
 
 **Non-qualified annuity exclusion ratio lifecycle:** Each payment is split into a tax-free fraction (cost basis ÷ expected return) and a taxable fraction. The tax-free portion reduces the "basis recovered" balance. Once the accumulated tax-free payments equal the original cost basis, the exclusion ratio expires and 100% of all subsequent payments become taxable as ordinary income. The Basis Recovered field lets you track this across simulation years. The simulation engine pre-calculates the taxable portion of each annuity payment before passing it to the tax engine — the tax engine itself does not contain exclusion ratio logic.
 
-### 5.5 Income Preview
+### 6.5 Income Preview
 
 Below the income stream cards is a read-only projected guaranteed income table. It shows year-by-year total guaranteed income derived from your configured income streams, updated live as you make changes. Use this to sanity-check your Social Security start year, COLA path, and annuity exclusion ratio.
 
-### 5.6 Simulation Assumptions
+### 6.6 Simulation Assumptions
 
 Below the Income Preview is the Simulation Assumptions section. These are the full set of simulation parameters:
 
@@ -221,7 +267,7 @@ Below the Income Preview is the Simulation Assumptions section. These are the fu
 - Random seed (optional; fixes the random sequence for reproducibility)
 - Inflation source for historical engine (bootstrapped CPI or parametric draw)
 
-Many of these fields are also accessible from the **Quick Inputs panel** on the Results tab without leaving the results view (see [Section 9](#9-quick-inputs-panel)).
+Many of these fields are also accessible from the **Quick Inputs panel** on the Results tab without leaving the results view (see [Section 10](#10-quick-inputs-panel)).
 
 ---
 
@@ -266,7 +312,7 @@ All amounts are **monthly**. The simulation multiplies by 12 to get the annual s
 
 ---
 
-## 7. Stocks Tab
+## 8. Stocks Tab
 
 The Stocks tab tracks RSU/stock positions. It does not affect the Monte Carlo simulation directly — it is a planning worksheet for stock compensation.
 
@@ -301,7 +347,7 @@ Each row represents a future vest.
 
 ---
 
-## 8. Results Tab
+## 9. Results Tab
 
 The Results tab is the primary workspace once inputs are configured. It contains the simulation controls, a Quick Inputs panel for last-minute adjustments, and all result displays.
 
@@ -364,7 +410,7 @@ This means the run history is not just a log of outcomes. It is an auditable rec
 
 ---
 
-## 9. Quick Inputs Panel
+## 10. Quick Inputs Panel
 
 The Quick Inputs panel sits between the run controls and the results on the Results tab. It lets you adjust the most commonly tweaked simulation parameters without navigating to the Inputs tab.
 
@@ -393,7 +439,7 @@ Notes are captured in the run history snapshot, so you can later see exactly wha
 
 ---
 
-## 10. Running a Simulation
+## 11. Running a Simulation
 
 ### Choosing an engine
 
@@ -423,7 +469,7 @@ Every run is saved permanently in run history with a full snapshot of the inputs
 
 ---
 
-## 11. Understanding Results
+## 12. Understanding Results
 
 ### Success rate benchmarks
 
@@ -489,7 +535,7 @@ If the parametric and historical engines produce materially different success ra
 
 ---
 
-## 12. Keyboard Shortcuts
+## 13. Keyboard Shortcuts
 
 | Shortcut | Action |
 |---|---|
@@ -498,7 +544,7 @@ If the parametric and historical engines produce materially different success ra
 
 ---
 
-## 13. Resetting the Application
+## 14. Resetting the Application
 
 **Reset Application** wipes all scenarios and data from the database. Use this to start completely fresh.
 
@@ -515,7 +561,7 @@ The app will show the empty state after reset. Your backup file is retained and 
 
 ---
 
-## 14. Key Concepts and Modeling Decisions
+## 15. Key Concepts and Modeling Decisions
 
 ### What the simulation models
 
@@ -558,7 +604,7 @@ All data lives in a single SQLite file on your local machine. The default locati
 
 ---
 
-## 15. Common Interpretation Mistakes
+## 16. Common Interpretation Mistakes
 
 ### Fixating on the success rate headline
 
