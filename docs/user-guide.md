@@ -22,6 +22,7 @@
 14. [Resetting the Application](#14-resetting-the-application)
 15. [Key Concepts and Modeling Decisions](#15-key-concepts-and-modeling-decisions)
 16. [Common Interpretation Mistakes](#16-common-interpretation-mistakes)
+17. [Exporting Results](#17-exporting-results)
 
 - [Appendix A: Importing a Scenario from JSON](#appendix-a-importing-a-scenario-from-json)
 
@@ -625,6 +626,51 @@ The default healthcare inflation rate of 6.5% is not conservative — it is hist
 ### Misreading spending tiers
 
 The three spending tiers (Targeted, Fallback, Lean) are inputs you define, not automatic protection. The simulation uses whichever tier you select as active — it does not automatically switch to Fallback if the portfolio underperforms. The spending flexibility parameter handles in-year reductions within the active tier. If you want to model a scenario where the household commits to Fallback spending from the start, select Fallback as the active tier before running.
+
+---
+
+## 17. Exporting Results
+
+### PDF Report Export
+
+The **Export PDF** button on the Results tab generates a formatted PDF report of your simulation run.
+
+**Export modes:**
+
+| Mode | Contents |
+|---|---|
+| **Results Only** | Summary statistics, outcome distribution chart, failure timing chart, engine comparison table (if both engines run). Most compact; suitable for quick reference. |
+| **Full Report** | All results plus complete input snapshot (assumptions, all fields, scenario details, annotated notes). Suitable for documentation and audit trails. |
+
+**Process:**
+
+1. Click **Export PDF** button on the Results tab
+2. Select export mode (Results Only or Full Report)
+3. Choose a save location and filename
+4. The app generates the report (background operation, takes 2–5 seconds)
+5. PDF opens in your default PDF viewer
+
+**Note:** Only one PDF export can run at a time. If you attempt to export while another is in progress, an error dialog appears.
+
+### CSV Trial Data Export
+
+The **Export CSV** button exports the raw trial outcomes as a spreadsheet-compatible text file.
+
+**Contents:**
+
+Each row represents one trial:
+```
+trial_num,final_balance,depleted,depletion_year
+0,1250000,0,
+1,980000,0,
+2,0,1,2045
+```
+
+**Use cases:**
+
+- Import into Excel, Python, or R for custom analysis
+- Create your own charts or statistical summaries
+- Audit the distribution of outcomes beyond the app's built-in visualizations
 
 ---
 

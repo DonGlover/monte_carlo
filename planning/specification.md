@@ -1155,4 +1155,97 @@ If user enters `rmd_start_age` below the calculated minimum, the value is reject
 
 ---
 
+## 15. Report Generation and Export
+
+The application supports two export formats: PDF reports and CSV trial data.
+
+### 15.1 PDF Report Export
+
+**Entry point:** `src/main/ipc/export-handlers.ts` — `export:pdf` IPC handler
+
+**Process:**
+
+1. **User initiates export** — User clicks "Export PDF" on Results tab, selecting either:
+   - `results-only` — summary statistics and charts only
+   - `full-report` — all results plus input snapshots and run notes
+
+2. **Create print window** — Hidden Electron BrowserWindow (1200×1600px, Letter size)
+   - Preload script enabled for IPC communication
+   - Context isolation enabled; no direct Node access
+   - Window not shown to user (invisible during rendering)
+
+3. **Load print-preview route** — PrintView component loads at `/#/print-preview`
+   - Dev builds: loads from Vite dev server
+   - Production builds: loads from packaged renderer bundle
+
+4. **Send run data** — Main process sends via IPC:
+   - `run` object with simulation results and trial_results array
+   - `scenario` object with all input snapshots
+   - `mode` flag (`results-only` or `full-report`)
+
+5. **Render PDF content** — PrintReport component formats HTML:
+   - Charts render using Recharts (styled for print)
+   - Summary statistics in tabular format
+   - Input snapshot shown if `full-report` mode
+   - CSS media queries optimize for print (`@media print`)
+
+6. **Convert to PDF** — Electron's `printToPDF()` with:
+   - Page size: Letter (8.5″ × 11″)
+   - Background printing enabled (prints colors/gradients)
+   - No margins (CSS handles spacing)
+
+7. **Write to disk** — Save dialog prompts user; file written to chosen path
+   - Default filename: `monte-carlo-report-run-{runId}.pdf`
+   - Format: PDF/1.4
+
+8. **Cleanup** — Window closes; IPC handlers removed; memory freed
+
+**Related files:**
+- `src/main/ipc/export-handlers.ts` — PDF export orchestration
+- `src/renderer/App.tsx` — PrintView component (receives print-request IPC)
+- `src/renderer/components/results/PrintReport.tsx` — HTML formatting for print
+- CSS print stylesheet (media print rules in component styles)
+
+**Known behaviors:**
+- Only one print job can run at a time; concurrent exports are blocked with error dialog
+- Charts are rendered as SVG and scale losslessly in PDF
+- Print window is invisible to user; no indication of progress (background operation)
+- PDF generation takes 2–5 seconds depending on chart complexity
+
+### 15.2 CSV Export
+
+**Entry point:** `src/main/ipc/export-handlers.ts` — `export:csv` IPC handler
+
+**Process:**
+
+1. **User initiates export** — User clicks "Export CSV" on Results tab
+
+2. **Query trial data** — Fetch all `trial_results` rows for the run
+
+3. **Format as CSV** — Generate text with header row:
+   ```
+   trial_num,final_balance,depleted,depletion_year
+   0,1250000,0,
+   1,980000,0,
+   2,0,1,2045
+   ...
+   ```
+
+4. **Save dialog** — Prompt user for file location
+   - Default filename: `simulation-run-{runId}.csv`
+   - Filter: `.csv` files
+
+5. **Write to disk** — UTF-8 text file
+
+**Related files:**
+- `src/main/ipc/export-handlers.ts` — CSV export logic
+
+**Notes:**
+- Simple columnar export; no nested data or complex structures
+- `depletion_year` is empty string if trial did not deplete
+- One row per trial; for 1,000 trial run = ~1,000 data rows
+- File is human-readable and importable into Excel, R, Python, etc.
+
+---
+
 *End of Specification — v1.3*
