@@ -10,6 +10,12 @@ export function SimulationAssumptions() {
   const scenario = state.activeScenario;
   if (!scenario) return null;
 
+  // DEBUG: Show validation errors
+  const allErrors = Object.keys({
+    bond_mean: getError('bond_mean'),
+    bond_stddev: getError('bond_stddev'),
+  }).filter(k => getError(k)).join(', ');
+
   const params: SimParams = typeof scenario.sim_params === 'string'
     ? JSON.parse(scenario.sim_params) : scenario.sim_params;
 
@@ -156,6 +162,15 @@ export function SimulationAssumptions() {
 
   return (
     <div className="sim-assumptions">
+      <div style={{
+        padding: '8px',
+        backgroundColor: '#f0f0f0',
+        marginBottom: '8px',
+        fontSize: '12px',
+        border: '1px solid #ccc'
+      }}>
+        DEBUG: bond_mean error = "{getError('bond_mean')}" | bond_mean value = "{getVal('bond_mean')}"
+      </div>
       <h3 className="sim-assumptions__heading">Simulation Assumptions</h3>
       <div className="sim-assumptions__row">
         <label className="sim-assumptions__label">Tax Engine</label>
