@@ -152,9 +152,9 @@ export function ResultsTab() {
 
   // --- End simulation run controls ---
 
-  // Load runs when scenario changes (but not during running or right after manual update)
+  // Load runs when scenario changes (skip during running or right after manual update)
   useEffect(() => {
-    if (!scenario || running || skipLoadRunsRef.current) {
+    if (!scenario || skipLoadRunsRef.current) {
       skipLoadRunsRef.current = false;
       return;
     }
@@ -173,7 +173,7 @@ export function ResultsTab() {
     };
 
     loadRuns();
-  }, [scenario, running]);
+  }, [scenario]);
 
   // Load trial data for the latest run of each engine type (for outcome distribution)
   useEffect(() => {
