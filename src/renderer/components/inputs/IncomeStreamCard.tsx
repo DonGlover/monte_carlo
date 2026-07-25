@@ -174,7 +174,7 @@ export function IncomeStreamCard({ stream }: Props) {
               }
             }}
             className="income-stream-card__input income-stream-card__input--w80"
-            placeholder="∞"
+            placeholder="--"
           />
           {getError('end_year') && (
             <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px' }}>
