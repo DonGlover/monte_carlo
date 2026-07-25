@@ -25,7 +25,11 @@ export function PersonSection({ person, slotLabel }: Props) {
         const val = raw === '' ? null : parseFloat(raw);
         if (val !== null) {
           const isValid = validate(field, val);
-          if (!isValid) return;
+          if (!isValid) {
+            // Auto-focus back on validation error
+            setTimeout(() => e.target.focus(), 0);
+            return;
+          }
         }
         if (val !== (person as any)[field]) save(field, val);
       } else {
@@ -73,6 +77,8 @@ export function PersonSection({ person, slotLabel }: Props) {
                         const isValid = validate(f.key, val);
                         if (!isValid) {
                           if (!isNaN(val)) e.target.value = val.toLocaleString();
+                          // Auto-focus back on validation error
+                          setTimeout(() => e.target.focus(), 0);
                           return;
                         }
                       }

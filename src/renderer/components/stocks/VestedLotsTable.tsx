@@ -34,7 +34,10 @@ export function VestedLotsTable({ lots, scenarioId }: Props) {
       const fieldKey = `${field}_${id}`;
       if (val !== null) {
         const isValid = validate(fieldKey, val);
-        if (!isValid) return;
+        if (!isValid) {
+          setTimeout(() => e.target.focus(), 0);
+          return;
+        }
       }
       if (val !== current) save(id, field, val);
     };

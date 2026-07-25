@@ -63,6 +63,8 @@ export function SimulationAssumptions() {
         } else if (savedVal != null) {
           e.target.value = String(savedVal);
         }
+        // Auto-focus back to field so user can try again or exit
+        setTimeout(() => e.target.focus(), 0);
         return; // Hard limit error, don't save
       }
 

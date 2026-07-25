@@ -27,7 +27,10 @@ export function BudgetLineItem({ item }: Props) {
       const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
       if (val != null && !isNaN(val)) {
         const isValid = validate(field, val);
-        if (!isValid) return;
+        if (!isValid) {
+          setTimeout(() => e.target.focus(), 0);
+          return;
+        }
       }
       if (val !== (item as any)[field]) save(field, val);
     };

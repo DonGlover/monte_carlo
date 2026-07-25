@@ -34,7 +34,10 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
       const fieldKey = `${field}_${id}`;
       if (val !== null) {
         const isValid = validate(fieldKey, val);
-        if (!isValid) return;
+        if (!isValid) {
+          setTimeout(() => e.target.focus(), 0);
+          return;
+        }
       }
       if (val !== current) save(id, field, val);
     };
@@ -122,7 +125,10 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
                           const fieldKey = getFieldKey('withholding_pct', lot.id);
                           if (pctVal !== null) {
                             const isValid = validate(fieldKey, pctVal);
-                            if (!isValid) return;
+                            if (!isValid) {
+                              setTimeout(() => e.target.focus(), 0);
+                              return;
+                            }
                             const decVal = pctVal / 100;
                             if (decVal !== lot.withholding_pct) {
                               save(lot.id, 'withholding_pct', decVal);
