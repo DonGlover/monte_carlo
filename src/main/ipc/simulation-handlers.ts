@@ -95,7 +95,7 @@ function assembleSimInput(scenarioId: number): SimulationInput {
     const monthlyAmount = item[amountCol] ?? 0;
     const annualAmount = monthlyAmount * 12;
     const budgetItem = {
-      name: item.name,
+      name: item.label,
       category: item.category,
       amount: annualAmount,
       tier: tier,
