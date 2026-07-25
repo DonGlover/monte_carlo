@@ -38,6 +38,7 @@ export function SimulationAssumptions() {
 
   function numBlur(key: string, isAnnotated = false) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
+      alert(`onBlur fired for ${key}`);
       let raw = e.target.value;
       let displayVal = raw === '' ? null : parseFloat(raw);
 
