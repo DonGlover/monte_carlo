@@ -1,6 +1,7 @@
 import { api } from '../../api';
 import { useScenario } from '../../context/ScenarioContext';
 import type { Account, AccountType } from '../../types/models';
+import { useFieldValidation } from '../../hooks/useFieldValidation';
 import './AccountCard.css';
 
 const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
@@ -17,6 +18,7 @@ interface Props {
 
 export function AccountCard({ account }: Props) {
   const { selectScenario, state } = useScenario();
+  const { validate, getError, getWarning } = useFieldValidation();
 
   async function save(field: string, value: unknown) {
     await api.accountUpsert({ id: account.id, [field]: value });
@@ -80,23 +82,43 @@ export function AccountCard({ account }: Props) {
         </div>
         <div className="account-card__field">
           <label className="account-card__label">Balance</label>
-          <span className="account-card__input-wrap">
-            <span className="account-card__dollar">$</span>
-            <input
-              type="text"
-              defaultValue={account.balance != null ? account.balance.toLocaleString() : ''}
-              onBlur={e => {
-                // Remove commas for parsing
-                const raw = e.target.value.replace(/,/g, '');
-                const val = raw === '' ? null : parseFloat(raw);
-                if (val !== account.balance) save('balance', val as any);
-                // Reformat with commas
-                if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
-              }}
-              className="account-card__input"
-              step="100"
-            />
-          </span>
+          <div>
+            <span className="account-card__input-wrap">
+              <span className="account-card__dollar">$</span>
+              <input
+                type="text"
+                defaultValue={account.balance != null ? account.balance.toLocaleString() : ''}
+                onBlur={e => {
+                  // Remove commas for parsing
+                  const raw = e.target.value.replace(/,/g, '');
+                  const val = raw === '' ? null : parseFloat(raw);
+                  if (val !== null) {
+                    const isValid = validate('balance', val);
+                    if (!isValid) {
+                      if (!isNaN(val)) e.target.value = val.toLocaleString();
+                      setTimeout(() => e.target.focus(), 0);
+                      return;
+                    }
+                  }
+                  if (val !== account.balance) save('balance', val as any);
+                  // Reformat with commas
+                  if (val !== null && !isNaN(val)) e.target.value = val.toLocaleString();
+                }}
+                className="account-card__input"
+                step="100"
+              />
+            </span>
+            {getError('balance') && (
+              <div style={{ color: '#dc3545', fontSize: '11px', marginTop: '2px', fontWeight: 'bold', backgroundColor: '#ffe0e0', padding: '4px 6px', borderRadius: '3px', border: '1px solid #dc3545' }}>
+                ❌ {getError('balance')}
+              </div>
+            )}
+            {getWarning('balance') && (
+              <div style={{ color: '#ff9800', fontSize: '11px', marginTop: '2px', fontWeight: 'bold', backgroundColor: '#fff5e6', padding: '4px 6px', borderRadius: '3px', border: '1px solid #ff9800' }}>
+                {getWarning('balance')}
+              </div>
+            )}
+          </div>
         </div>
         <div className="account-card__field">
           <label className="account-card__label" title="Post-retirement only; pre-retirement uses scenario default">Equity Alloc %</label>
