@@ -39,6 +39,7 @@ const SCHEMA_SQL = `
     contrib_taxable          REAL,
     auto_escalation_rate     REAL,
     contrib_target_account_id INTEGER,
+    rmd_start_age            INTEGER,
     UNIQUE(scenario_id, slot)
   );
 

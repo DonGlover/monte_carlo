@@ -42,6 +42,7 @@ function makeSimParams(overrides: Partial<SimParams> = {}): SimParams {
     state_income_tax_rate: 0.0,
     spending_phasedown_year: null,
     spending_phasedown_pct: 0.0,
+    spending_start_year: null,
     trial_count: 100,
     bootstrap_block_length: 5,
     random_seed: 42,
@@ -89,6 +90,7 @@ function makeSimInput(overrides: Partial<SimParams> = {}): SimulationInput {
       contribTaxable: 0,
       autoEscalationRate: 0,
       contribTargetAccountId: null,
+      rmdStartAge: 75, // born 1970 → IRS-derived (getIrsRmdStartAge)
     }],
     accounts: [{
       id: 1,
@@ -362,6 +364,7 @@ describe('Historical Bootstrap Engine', () => {
         contribEmployerMatchCap: 0, contribIra: 0,
         contribRothIra: 0, contribTaxable: 0,
         autoEscalationRate: 0, contribTargetAccountId: null,
+        rmdStartAge: 75, // born 1970 → IRS-derived
       }],
     };
 

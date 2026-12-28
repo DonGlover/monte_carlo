@@ -227,8 +227,9 @@ describe('executeWithdrawals', () => {
 
   it('should withdraw from taxable first', () => {
     const result = executeWithdrawals(
-      makeAccounts(), 10000, 0.16, 0.15, 73,
-      new Map([[1, 60]]),
+      makeAccounts(), 10000, 0.16, 0.15,
+      new Map([[1, 73]]),  // personRmdStartAges
+      new Map([[1, 60]]),  // personAges
     );
     // Taxable should be reduced, others untouched
     expect(result.accounts[0].balance).toBeLessThan(100000);
@@ -241,8 +242,9 @@ describe('executeWithdrawals', () => {
     const accounts = makeAccounts();
     accounts[0].balance = 0; // taxable emptied
     const result = executeWithdrawals(
-      accounts, 20000, 0.16, 0.15, 73,
-      new Map([[1, 60]]),
+      accounts, 20000, 0.16, 0.15,
+      new Map([[1, 73]]),  // personRmdStartAges
+      new Map([[1, 60]]),  // personAges
     );
     expect(result.accounts[1].balance).toBeLessThan(200000);
     expect(result.taxableIncome).toBeGreaterThan(0);
@@ -254,8 +256,9 @@ describe('executeWithdrawals', () => {
     accounts[0].balance = 0;
     accounts[1].balance = 0;
     const result = executeWithdrawals(
-      accounts, 20000, 0.16, 0.15, 73,
-      new Map([[1, 60]]),
+      accounts, 20000, 0.16, 0.15,
+      new Map([[1, 73]]),  // personRmdStartAges
+      new Map([[1, 60]]),  // personAges
     );
     expect(result.accounts[2].balance).toBeLessThan(50000);
     expect(result.depleted).toBe(false);
@@ -267,8 +270,9 @@ describe('executeWithdrawals', () => {
     accounts[1].balance = 0;
     accounts[2].balance = 0;
     const result = executeWithdrawals(
-      accounts, 20000, 0.16, 0.15, 73,
-      new Map([[1, 60]]),
+      accounts, 20000, 0.16, 0.15,
+      new Map([[1, 73]]),  // personRmdStartAges
+      new Map([[1, 60]]),  // personAges
     );
     expect(result.depleted).toBe(true);
   });
@@ -277,8 +281,9 @@ describe('executeWithdrawals', () => {
     const accounts = makeAccounts();
     accounts[0].balance = 1000000; // lots in taxable, small gap
     const result = executeWithdrawals(
-      accounts, 1000, 0.16, 0.15, 73,
-      new Map([[1, 75]]),  // age 75 → RMD applies
+      accounts, 1000, 0.16, 0.15,
+      new Map([[1, 73]]),  // personRmdStartAges
+      new Map([[1, 75]]),  // personAges: age 75 → RMD applies
     );
     // RMD should force some withdrawal from tax-deferred even though taxable covers the gap
     // The gap is small, but RMD on $200k at age 75 (period 24.6) ≈ $8,130
@@ -377,6 +382,7 @@ describe('applyContributions', () => {
       contribTaxable: 0,
       autoEscalationRate: 0,
       contribTargetAccountId: null,
+      rmdStartAge: 75, // born 1960 → IRS-derived (unused by this test)
     };
 
     const accounts: AccountState[] = [
