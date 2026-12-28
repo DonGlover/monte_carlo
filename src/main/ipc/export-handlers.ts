@@ -1,6 +1,7 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron';
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { getDb } from '../database/connection';
 import { SimulationRun, Scenario } from '../../renderer/types/models';
 
@@ -91,10 +92,12 @@ export function registerExportHandlers() {
     // Use handle instead of handleOnce and manage removal manually
     ipcMain.handle('do-print', doPrintHandler);
 
-    // Use the same path logic as the main window for production builds
+    // Use the same path logic as the main window for production builds.
+    // pathToFileURL handles Windows drive letters and backslashes correctly
+    // (a naive `file://${path}` string produces an invalid URL on win32).
     const rendererIndexPath = MAIN_WINDOW_VITE_DEV_SERVER_URL
       ? `${MAIN_WINDOW_VITE_DEV_SERVER_URL}/#/print-preview`
-      : `file://${path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`)}#/print-preview`;
+      : pathToFileURL(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`)).href + '#/print-preview';
 
     console.log(`Loading URL: ${rendererIndexPath}`);
     printWindow.loadURL(rendererIndexPath);

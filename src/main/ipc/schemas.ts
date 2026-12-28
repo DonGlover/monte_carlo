@@ -34,6 +34,11 @@ export const AccountSchema = z.object({
   sort_order: z.number().int().optional(),
 });
 
+/** Convert the schema's optional boolean to the INTEGER 0/1 the DB column expects. */
+export function hasColaToInt(hasCola: boolean | undefined): number {
+  return hasCola ? 1 : 0;
+}
+
 export const IncomeStreamSchema = z.object({
   scenario_id: z.number().int().positive(),
   person_id: z.number().int().optional(),

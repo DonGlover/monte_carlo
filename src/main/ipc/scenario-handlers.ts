@@ -36,9 +36,12 @@ const DEFAULT_SIM_PARAMS = {
 };
 
 export function registerScenarioHandlers(): void {
-  const db = getDb();
+  // NOTE: call getDb() inside each handler invocation — capturing it here at
+  // registration time would leave a stale (closed) connection after app:reset
+  // closes and reopens the database.
 
   ipcMain.handle('scenario:list', () => {
+    const db = getDb();
     return db
       .prepare(`
         SELECT s.id, s.name, s.created_at, s.updated_at, s.household_type,
@@ -54,6 +57,7 @@ export function registerScenarioHandlers(): void {
   });
 
   ipcMain.handle('scenario:get', (_event, id: number) => {
+    const db = getDb();
     const scenario = db.prepare('SELECT * FROM scenarios WHERE id = ?').get(id);
     if (!scenario) return null;
 
@@ -67,6 +71,7 @@ export function registerScenarioHandlers(): void {
   });
 
   ipcMain.handle('scenario:create', (_event, name: string) => {
+    const db = getDb();
     const now = new Date().toISOString();
     const result = db
       .prepare(`
@@ -88,6 +93,7 @@ export function registerScenarioHandlers(): void {
   });
 
   ipcMain.handle('scenario:update', (_event, id: number, fields: Record<string, unknown>) => {
+    const db = getDb();
     const allowed = ['name', 'household_type', 'current_year', 'sim_params', 'tax_engine_id', 'active_budget_tier', 'notes'];
     const updates = Object.keys(fields).filter(k => allowed.includes(k));
     if (updates.length === 0) return;
@@ -103,86 +109,129 @@ export function registerScenarioHandlers(): void {
   });
 
   ipcMain.handle('scenario:delete', (_event, id: number) => {
+    const db = getDb();
+    // Child rows (persons, accounts, income_streams, budget_items, stock_lots,
+    // simulation_runs, trial_results) are removed by ON DELETE CASCADE —
+    // requires PRAGMA foreign_keys = ON (set in openDb).
     db.prepare('DELETE FROM scenarios WHERE id = ?').run(id);
   });
 
   ipcMain.handle('scenario:duplicate', (_event, id: number) => {
+    const db = getDb();
     const src = db.prepare('SELECT * FROM scenarios WHERE id = ?').get(id) as Record<string, unknown> | undefined;
     if (!src) throw new Error('Scenario not found');
 
-    const now = new Date().toISOString();
-    const newName = `${src.name} (copy)`;
-    const res = db
-      .prepare(`
-        INSERT INTO scenarios (name, created_at, updated_at, household_type, current_year, sim_params, tax_engine_id, active_budget_tier, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `)
-      .run(newName, now, now, src.household_type, src.current_year, src.sim_params, src.tax_engine_id, src.active_budget_tier, src.notes);
-    const newId = res.lastInsertRowid as number;
-
-    // Clone persons
-    const persons = db.prepare('SELECT * FROM persons WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
-    const personMap = new Map<number, number>();
-    for (const p of persons) {
-      const pr = db
+    // Wrapped in a transaction so a mid-way failure cannot leave a half-cloned
+    // scenario behind.
+    const duplicateTx = db.transaction((): number => {
+      const now = new Date().toISOString();
+      const newName = `${src.name} (copy)`;
+      const res = db
         .prepare(`
-          INSERT INTO persons (scenario_id, slot, birth_date, retirement_year, plan_through_year,
-            gross_salary, annual_raise_pct, glide_path_year, glide_path_amount,
-            contrib_401k_pct, contrib_employer_match_pct, contrib_employer_match_cap,
-            contrib_ira, contrib_roth_ira, contrib_taxable, auto_escalation_rate, contrib_target_account_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO scenarios (name, created_at, updated_at, household_type, current_year, sim_params, tax_engine_id, active_budget_tier, notes)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
-        .run(newId, p.slot, p.birth_date, p.retirement_year, p.plan_through_year,
-          p.gross_salary, p.annual_raise_pct, p.glide_path_year, p.glide_path_amount,
-          p.contrib_401k_pct, p.contrib_employer_match_pct, p.contrib_employer_match_cap,
-          p.contrib_ira, p.contrib_roth_ira, p.contrib_taxable, p.auto_escalation_rate, null);
-      personMap.set(p.id as number, pr.lastInsertRowid as number);
-    }
+        .run(newName, now, now, src.household_type, src.current_year, src.sim_params, src.tax_engine_id, src.active_budget_tier, src.notes);
+      const newId = res.lastInsertRowid as number;
 
-    // Clone accounts
-    const accounts = db.prepare('SELECT * FROM accounts WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
-    for (const a of accounts) {
-      db.prepare(`
-        INSERT INTO accounts (person_id, scenario_id, account_type, label, balance, equity_alloc_pct, cost_basis, sort_order)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(personMap.get(a.person_id as number) ?? a.person_id, newId, a.account_type, a.label, a.balance, a.equity_alloc_pct, a.cost_basis, a.sort_order);
-    }
+      // Clone persons. contrib_target_account_id is remapped in a second pass
+      // below (account IDs do not exist yet at this point).
+      const persons = db.prepare('SELECT * FROM persons WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
+      const personMap = new Map<number, number>();
+      for (const p of persons) {
+        const pr = db
+          .prepare(`
+            INSERT INTO persons (scenario_id, slot, birth_date, retirement_year, plan_through_year,
+              gross_salary, annual_raise_pct, glide_path_year, glide_path_amount,
+              contrib_401k_pct, contrib_employer_match_pct, contrib_employer_match_cap,
+              contrib_ira, contrib_roth_ira, contrib_taxable, auto_escalation_rate,
+              contrib_target_account_id, rmd_start_age)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `)
+          .run(newId, p.slot, p.birth_date, p.retirement_year, p.plan_through_year,
+            p.gross_salary, p.annual_raise_pct, p.glide_path_year, p.glide_path_amount,
+            p.contrib_401k_pct, p.contrib_employer_match_pct, p.contrib_employer_match_cap,
+            p.contrib_ira, p.contrib_roth_ira, p.contrib_taxable, p.auto_escalation_rate,
+            null, p.rmd_start_age ?? null);
+        personMap.set(p.id as number, pr.lastInsertRowid as number);
+      }
 
-    // Clone income streams
-    const streams = db.prepare('SELECT * FROM income_streams WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
-    for (const s of streams) {
-      db.prepare(`
-        INSERT INTO income_streams (scenario_id, person_id, type, label, amount, start_year, end_year,
-          has_cola, cola_effectiveness, survivor_pct, annuity_type, annuity_cost_basis,
-          annuity_expected_return, annuity_basis_recovered, sort_order)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(newId, s.person_id ? (personMap.get(s.person_id as number) ?? s.person_id) : null,
-        s.type, s.label, s.amount, s.start_year, s.end_year, s.has_cola, s.cola_effectiveness,
-        s.survivor_pct, s.annuity_type, s.annuity_cost_basis, s.annuity_expected_return,
-        s.annuity_basis_recovered, s.sort_order);
-    }
+      // Clone accounts. Person references must resolve within this scenario —
+      // a missing mapping is a hard error (falling back to the source ID would
+      // attach the clone's children to ANOTHER scenario's person).
+      const accounts = db.prepare('SELECT * FROM accounts WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
+      const accountMap = new Map<number, number>();
+      for (const a of accounts) {
+        const mappedPersonId = personMap.get(a.person_id as number);
+        if (mappedPersonId === undefined) {
+          throw new Error(`Account ${a.id} references person ${a.person_id} which does not belong to scenario ${id}`);
+        }
+        const ar = db.prepare(`
+          INSERT INTO accounts (person_id, scenario_id, account_type, label, balance, equity_alloc_pct, cost_basis, sort_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(mappedPersonId, newId, a.account_type, a.label, a.balance, a.equity_alloc_pct, a.cost_basis, a.sort_order);
+        accountMap.set(a.id as number, ar.lastInsertRowid as number);
+      }
 
-    // Clone budget items
-    const items = db.prepare('SELECT * FROM budget_items WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
-    for (const b of items) {
-      db.prepare(`
-        INSERT INTO budget_items (scenario_id, category, label, amount_targeted, amount_fallback, amount_lean, notes, sort_order)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(newId, b.category, b.label, b.amount_targeted, b.amount_fallback, b.amount_lean, b.notes, b.sort_order);
-    }
+      // Second pass: remap each person's contribution target account to its clone.
+      const remapTarget = db.prepare('UPDATE persons SET contrib_target_account_id = ? WHERE id = ?');
+      for (const p of persons) {
+        const oldTarget = p.contrib_target_account_id as number | null;
+        if (oldTarget != null) {
+          const newTarget = accountMap.get(oldTarget);
+          if (newTarget === undefined) {
+            throw new Error(`Person ${p.id} references account ${oldTarget} which does not belong to scenario ${id}`);
+          }
+          remapTarget.run(newTarget, personMap.get(p.id as number));
+        }
+      }
 
-    // Clone stock lots
-    const lots = db.prepare('SELECT * FROM stock_lots WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
-    for (const l of lots) {
-      db.prepare(`
-        INSERT INTO stock_lots (scenario_id, lot_type, acquisition_date, vest_date, shares,
-          cost_basis_per_share, assumed_price, sale_year, withholding_pct, sell_on_vest, loss_carryforward, sort_order)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(newId, l.lot_type, l.acquisition_date, l.vest_date, l.shares, l.cost_basis_per_share,
-        l.assumed_price, l.sale_year, l.withholding_pct, l.sell_on_vest, l.loss_carryforward, l.sort_order);
-    }
+      // Clone income streams
+      const streams = db.prepare('SELECT * FROM income_streams WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
+      for (const s of streams) {
+        let mappedPersonId: number | null = null;
+        if (s.person_id != null) {
+          const mapped = personMap.get(s.person_id as number);
+          if (mapped === undefined) {
+            throw new Error(`Income stream ${s.id} references person ${s.person_id} which does not belong to scenario ${id}`);
+          }
+          mappedPersonId = mapped;
+        }
+        db.prepare(`
+          INSERT INTO income_streams (scenario_id, person_id, type, label, amount, start_year, end_year,
+            has_cola, cola_effectiveness, survivor_pct, annuity_type, annuity_cost_basis,
+            annuity_expected_return, annuity_basis_recovered, sort_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(newId, mappedPersonId,
+          s.type, s.label, s.amount, s.start_year, s.end_year, s.has_cola, s.cola_effectiveness,
+          s.survivor_pct, s.annuity_type, s.annuity_cost_basis, s.annuity_expected_return,
+          s.annuity_basis_recovered, s.sort_order);
+      }
 
-    // Note: simulation_runs NOT copied per spec
-    return newId;
+      // Clone budget items
+      const items = db.prepare('SELECT * FROM budget_items WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
+      for (const b of items) {
+        db.prepare(`
+          INSERT INTO budget_items (scenario_id, category, label, amount_targeted, amount_fallback, amount_lean, notes, sort_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(newId, b.category, b.label, b.amount_targeted, b.amount_fallback, b.amount_lean, b.notes, b.sort_order);
+      }
+
+      // Clone stock lots
+      const lots = db.prepare('SELECT * FROM stock_lots WHERE scenario_id = ?').all(id) as Record<string, unknown>[];
+      for (const l of lots) {
+        db.prepare(`
+          INSERT INTO stock_lots (scenario_id, lot_type, acquisition_date, vest_date, shares,
+            cost_basis_per_share, assumed_price, sale_year, withholding_pct, sell_on_vest, loss_carryforward, sort_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(newId, l.lot_type, l.acquisition_date, l.vest_date, l.shares, l.cost_basis_per_share,
+          l.assumed_price, l.sale_year, l.withholding_pct, l.sell_on_vest, l.loss_carryforward, l.sort_order);
+      }
+
+      // Note: simulation_runs NOT copied per spec
+      return newId;
+    });
+
+    return duplicateTx();
   });
 }

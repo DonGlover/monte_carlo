@@ -4,9 +4,11 @@ import { getDb } from '../database/connection';
 import { StockLotSchema } from './schemas';
 
 export function registerStockLotHandlers(): void {
-  const db = getDb();
+  // NOTE: call getDb() inside each handler invocation — capturing it here at
+  // registration time would leave a stale (closed) connection after app:reset.
 
   ipcMain.handle('stock_lot:list', (_event, scenarioId: number) => {
+    const db = getDb();
     return db
       .prepare('SELECT * FROM stock_lots WHERE scenario_id = ? ORDER BY sort_order')
       .all(scenarioId);
@@ -14,6 +16,7 @@ export function registerStockLotHandlers(): void {
 
 
   ipcMain.handle('stock_lot:upsert', (_event, data: Record<string, unknown>) => {
+    const db = getDb();
     const { id } = data;
 
     const allowed = [
@@ -50,7 +53,7 @@ export function registerStockLotHandlers(): void {
           INSERT INTO stock_lots (scenario_id, lot_type, acquisition_date, vest_date, shares,
             cost_basis_per_share, assumed_price, sale_year, withholding_pct, sell_on_vest,
             loss_carryforward, sort_order)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
         .run(
           scenario_id,
@@ -62,6 +65,8 @@ export function registerStockLotHandlers(): void {
           parsed.data.assumed_price ?? null,
           parsed.data.sale_year ?? null,
           parsed.data.withholding_pct ?? null,
+          // Use client-provided value instead of silently discarding it.
+          parsed.data.sell_on_vest ? 1 : 0,
           parsed.data.loss_carryforward ?? null,
           maxOrder.next,
         );
@@ -70,10 +75,12 @@ export function registerStockLotHandlers(): void {
   });
 
   ipcMain.handle('stock_lot:delete', (_event, id: number) => {
+    const db = getDb();
     db.prepare('DELETE FROM stock_lots WHERE id = ?').run(id);
   });
 
   ipcMain.handle('stock_lot:reorder', (_event, ids: number[]) => {
+    const db = getDb();
     const stmt = db.prepare('UPDATE stock_lots SET sort_order = ? WHERE id = ?');
     const tx = db.transaction(() => {
       ids.forEach((id, idx) => stmt.run(idx, id));

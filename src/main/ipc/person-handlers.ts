@@ -4,10 +4,11 @@ import { getDb } from '../database/connection';
 import { PersonSchema } from './schemas';
 
 export function registerPersonHandlers(): void {
-  const db = getDb();
-
+  // NOTE: call getDb() inside each handler invocation — capturing it here at
+  // registration time would leave a stale (closed) connection after app:reset.
 
   ipcMain.handle('person:upsert', (_event, data: Record<string, unknown>) => {
+    const db = getDb();
     // Validate input
     const parsed = PersonSchema.safeParse(data);
     if (!parsed.success) {
@@ -61,5 +62,12 @@ export function registerPersonHandlers(): void {
       }
       return newId;
     }
+  });
+
+  // Delete a person and (via ON DELETE CASCADE) their accounts and income
+  // streams. Used when switching a couple household back to Single.
+  ipcMain.handle('person:delete', (_event, scenarioId: number, slot: number) => {
+    const db = getDb();
+    db.prepare('DELETE FROM persons WHERE scenario_id = ? AND slot = ?').run(scenarioId, slot);
   });
 }

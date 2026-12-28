@@ -4,9 +4,11 @@ import { getDb } from '../database/connection';
 import { AccountSchema } from './schemas';
 
 export function registerAccountHandlers(): void {
-  const db = getDb();
+  // NOTE: call getDb() inside each handler invocation — capturing it here at
+  // registration time would leave a stale (closed) connection after app:reset.
 
   ipcMain.handle('account:list', (_event, scenarioId: number) => {
+    const db = getDb();
     return db
       .prepare('SELECT * FROM accounts WHERE scenario_id = ? ORDER BY sort_order')
       .all(scenarioId);
@@ -14,6 +16,7 @@ export function registerAccountHandlers(): void {
 
 
   ipcMain.handle('account:upsert', (_event, data: Record<string, unknown>) => {
+    const db = getDb();
     const { id } = data;
 
     if (id) {
@@ -60,10 +63,12 @@ export function registerAccountHandlers(): void {
   });
 
   ipcMain.handle('account:delete', (_event, id: number) => {
+    const db = getDb();
     db.prepare('DELETE FROM accounts WHERE id = ?').run(id);
   });
 
   ipcMain.handle('account:reorder', (_event, ids: number[]) => {
+    const db = getDb();
     const stmt = db.prepare('UPDATE accounts SET sort_order = ? WHERE id = ?');
     const tx = db.transaction(() => {
       ids.forEach((id, idx) => stmt.run(idx, id));

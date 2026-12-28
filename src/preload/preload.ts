@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Persons
   personUpsert: (data: Record<string, unknown>) => ipcRenderer.invoke('person:upsert', data),
+  personDelete: (scenarioId: number, slot: number) => ipcRenderer.invoke('person:delete', scenarioId, slot),
 
   // Accounts
   accountList: (scenarioId: number) => ipcRenderer.invoke('account:list', scenarioId),

@@ -26,8 +26,11 @@ function createWindow() {
     win.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
   }
 
-  win.webContents.openDevTools({ mode: 'bottom' });
-  
+  // DevTools only in development — never in packaged builds.
+  if (!app.isPackaged) {
+    win.webContents.openDevTools({ mode: 'bottom' });
+  }
+
   return win;
 }
 

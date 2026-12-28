@@ -1,6 +1,6 @@
 // IPC handlers for simulation:run, simulation:runs, simulation:trials
 
-import { ipcMain, BrowserWindow } from 'electron';
+import { ipcMain } from 'electron';
 import { getDb } from '../database/connection';
 import { runParametricSimulation, runSingleParametricTrial } from '../simulation/parametric-engine';
 import { runHistoricalSimulation, runSingleHistoricalTrial } from '../simulation/historical-engine';
@@ -15,7 +15,18 @@ function assembleSimInput(scenarioId: number): SimulationInput {
   const scenario = db.prepare('SELECT * FROM scenarios WHERE id = ?').get(scenarioId) as any;
   if (!scenario) throw new Error(`Scenario ${scenarioId} not found`);
 
-  const simParams: SimParams = JSON.parse(scenario.sim_params);
+  let simParams: SimParams;
+  try {
+    simParams = JSON.parse(scenario.sim_params);
+  } catch {
+    throw new Error(
+      `Scenario ${scenarioId} has corrupt sim_params (not valid JSON). ` +
+      'Re-create the scenario or repair the sim_params column.',
+    );
+  }
+  if (simParams == null || typeof simParams !== 'object') {
+    throw new Error(`Scenario ${scenarioId} has invalid sim_params (expected a JSON object).`);
+  }
 
   const personsRaw = db.prepare('SELECT * FROM persons WHERE scenario_id = ? ORDER BY slot').all(scenarioId) as any[];
   const persons: PersonInput[] = personsRaw.map(p => {
@@ -88,25 +99,14 @@ function assembleSimInput(scenarioId: number): SimulationInput {
 
   let baseSpendingTotal = 0;
   let healthcareSpendingTotal = 0;
-  const baseSpendingItems: any[] = [];
-  const healthcareSpendingItems: any[] = [];
-  
+
   for (const item of budgetItems) {
     const monthlyAmount = item[amountCol] ?? 0;
     const annualAmount = monthlyAmount * 12;
-    const budgetItem = {
-      name: item.label,
-      category: item.category,
-      amount: annualAmount,
-      tier: tier,
-    };
-    
     if (item.category === 'healthcare') {
       healthcareSpendingTotal += annualAmount;
-      healthcareSpendingItems.push(budgetItem);
     } else {
       baseSpendingTotal += annualAmount;
-      baseSpendingItems.push(budgetItem);
     }
   }
 
@@ -118,10 +118,8 @@ function assembleSimInput(scenarioId: number): SimulationInput {
     persons,
     accounts,
     incomeStreams,
-    baseSpending: baseSpendingItems,
-    healthcareSpending: healthcareSpendingItems,
-    baseSpendingTotal,
-    healthcareSpendingTotal,
+    baseSpending: baseSpendingTotal,
+    healthcareSpending: healthcareSpendingTotal,
     taxEngineId: scenario.tax_engine_id,
   };
 }
@@ -136,7 +134,7 @@ export function registerSimulationHandlers(): void {
       return;
     });
   // ── simulation:run ──
-  ipcMain.handle('simulation:run', async (_event, scenarioId: number, engine: string, note: string | null) => {
+  ipcMain.handle('simulation:run', async (event, scenarioId: number, engine: string, note: string | null) => {
     const db = getDb();
     const scenario = db.prepare('SELECT * FROM scenarios WHERE id = ?').get(scenarioId) as any;
     if (!scenario) throw new Error(`Scenario ${scenarioId} not found`);
@@ -146,13 +144,15 @@ export function registerSimulationHandlers(): void {
     // Create inputs snapshot
     const inputsSnapshot = JSON.stringify(simInput);
 
-    // Run simulation with progress events
-    const win = BrowserWindow.getFocusedWindow();
-    const onProgress = win
-      ? (p: { completedTrials: number; totalTrials: number }) => {
-          win.webContents.send('simulation:progress', p);
-        }
-      : undefined;
+    // Run simulation with progress events. Send to the window that invoked
+    // this handler (event.sender) — getFocusedWindow() can be null or a
+    // different window if the user clicks away mid-run.
+    const sender = event.sender;
+    const onProgress = (p: { completedTrials: number; totalTrials: number }) => {
+      if (!sender.isDestroyed()) {
+        sender.send('simulation:progress', p);
+      }
+    };
 
     let output;
     if (engine === 'parametric') {

@@ -14,6 +14,7 @@ declare global {
       scenarioDuplicate: (id: number) => Promise<number>;
 
       personUpsert: (data: Record<string, unknown>) => Promise<number>;
+      personDelete: (scenarioId: number, slot: number) => Promise<void>;
 
       accountList: (scenarioId: number) => Promise<Account[]>;
       accountUpsert: (data: Record<string, unknown>) => Promise<number>;
@@ -77,6 +78,7 @@ export const api = {
 
   // Persons
   personUpsert: (data: Record<string, unknown>): Promise<number> => window.electronAPI.personUpsert(data),
+  personDelete: (scenarioId: number, slot: number): Promise<void> => window.electronAPI.personDelete(scenarioId, slot),
 
   // Accounts
   accountList: (scenarioId: number): Promise<Account[]> => window.electronAPI.accountList(scenarioId),

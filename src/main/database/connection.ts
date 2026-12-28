@@ -8,7 +8,10 @@ export function openDb(dbPath: string): void {
     return;
   }
   db = new Database(dbPath);
-  console.log('Database connection opened');
+  // Enforce foreign keys so ON DELETE CASCADE actually cascades. SQLite
+  // defaults this to OFF per connection; without it, deleting a scenario
+  // orphans persons/accounts/income_streams/budget_items/stock_lots/runs.
+  db.pragma('foreign_keys = ON');
 }
 
 /** Inject an already-opened database (used by tests). */
@@ -27,6 +30,5 @@ export function closeDb(): void {
   if (db) {
     db.close();
     db = null;
-    console.log('Database connection closed');
   }
 }
