@@ -55,6 +55,9 @@ function buildAuditSimParams(): SimParams {
     state_income_tax_rate: 0.0,
     spending_phasedown_year: null,
     spending_phasedown_pct: 0,
+    // null → engine falls back to earliest retirement year (2028), which is
+    // what the spreadsheet baseline assumes.
+    spending_start_year: null,
     trial_count: 1,
     bootstrap_block_length: 5,
     random_seed: 42,
@@ -92,6 +95,9 @@ function buildAuditInput(): SimulationInput {
         contribTaxable: 0,
         autoEscalationRate: 0,
         contribTargetAccountId: null,
+        // Born 1959 → IRS-derived RMD age is 73 (getIrsRmdStartAge), same as
+        // the spreadsheet assumption. Made explicit so it cannot drift.
+        rmdStartAge: 73,
       },
       {
         id: 2,
@@ -111,6 +117,13 @@ function buildAuditInput(): SimulationInput {
         contribTaxable: 0,
         autoEscalationRate: 0,
         contribTargetAccountId: null,
+        // NOTE: production (assembleSimInput) derives 75 for a 1960 birth
+        // year via getIrsRmdStartAge, but the audit baseline is reconciled
+        // against MonteCarlo.xlsx, which assumes a uniform RMD age of 73.
+        // Kept at 73 explicitly so this deliberate divergence is visible;
+        // do NOT "fix" it to 75 without regenerating the baseline from the
+        // spreadsheet.
+        rmdStartAge: 73,
       },
     ],
     accounts: [
@@ -297,9 +310,8 @@ describe('Audit deterministic single-run baseline', () => {
       y2026 = findYear(snapshots, 2026);
     });
 
-    it('has correct phase and allocation', () => {
+    it('has correct phase (allocation is verified via blendedReturn below)', () => {
       expect(y2026.phase).toBe('Working');
-      // Pre-retirement equity allocation is 80%
     });
 
     it('has correct blended return: 0.8 × 21.8331% + 0.2 × 5.9978% = 18.6661%', () => {
@@ -313,9 +325,16 @@ describe('Audit deterministic single-run baseline', () => {
       expectRate(y2026.inflationIndex, 1.043157, 'inflation index 2026');
     });
 
-    it('has correct portfolio start: sum of all starting balances = $419,628.05', () => {
-      // Starting balances: $1,530.90 + $3,451.15 + $50.00 + $193,000.00 + $221,596.00 = $419,628.05
-      // This is verified implicitly through portfolio end calculation
+    it('2026 portfolio end = start + return + contributions = $527,614.12', () => {
+      // Start: $1,530.90 + $3,451.15 + $50.00 + $193,000.00 + $221,596.00 = $419,628.05
+      // Return: $419,628.05 × 0.1866604 (blended) ≈ $78,328.06
+      // Contributions: $29,658.00 (see employer-match test below)
+      // The snapshot only carries end-of-year balances, so this single
+      // engine assertion transitively verifies the starting balances, the
+      // blended return, and the contribution formulas — a miscalculated
+      // employer match would shift the end balance by ≥ $2,688, far outside
+      // the ±$1 audit tolerance.
+      expectDollar(y2026.portfolioBalance, 527614.12, 'portfolio end 2026');
     });
 
     it('has correct total fixed income: $15,040 (pension only, no SS yet)', () => {
@@ -326,19 +345,16 @@ describe('Audit deterministic single-run baseline', () => {
       expectDollar(y2026.totalSpending, 0, 'spending 2026');
     });
 
-    it('has portfolio end > portfolio start (growth from returns + contributions)', () => {
-      // Portfolio should grow from returns and contributions
-      // Starting: $419,628.05, expected end: ~$527,614.12
-      expect(y2026.portfolioBalance).toBeGreaterThan(419628);
-      expect(y2026.portfolioBalance).toBeLessThan(600000);
-    });
-
-    it('has cash bucket = fixed_income - spending - tax (working phase)', () => {
-      // In working phase with no spending: cash bucket = fixed income - tax
-      // Pension $15,040, tax on pension at 16% = $2,406.40
-      // Expected cash bucket: ~$12,633.60
-      expect(y2026.cashReserve).toBeGreaterThan(0);
-      expect(y2026.cashReserve).toBeLessThan(20000);
+    it('2026 cash bucket = pension − guaranteed tax = $15,040 (tax is $0)', () => {
+      // Working phase with no spending: cash bucket = fixed income − tax.
+      // Engine: the inflation-indexed standard deduction ($35,500 × J) is
+      // applied to the guaranteed-income base, so the $15,040 pension is
+      // fully sheltered → guaranteedTax = $0 → bucket = $15,040.
+      // NOTE: the spreadsheet's step-4 notes expect ~$12,633.60 here (pension
+      // taxed at 16% with no deduction). The engine baseline is preserved;
+      // flagged for verification against MonteCarlo.xlsx.
+      expectDollar(y2026.guaranteedTax!, 0, 'guaranteed tax 2026 (deduction shelters pension)');
+      expectDollar(y2026.cashReserve, 15040, 'cash bucket 2026');
     });
 
     it('has zero portfolio gap during working phase', () => {
@@ -350,37 +366,27 @@ describe('Audit deterministic single-run baseline', () => {
   // 2026 Employer Match Verification (Critical Formula)
   // =========================================================================
   describe('2026 Employer Match Formula Verification', () => {
-    it('P1 employer match: MIN(employee_contrib, salary × match_cap) × match_rate', () => {
-      // P1: MIN($134,400 × 5%, $134,400 × 4%) × 50%
-      //     = MIN($6,720, $5,376) × 50%
-      //     = $5,376 × 50%
-      //     = $2,688
-      const p1Salary = 134400;
-      const p1EmployeePct = 0.05;
-      const p1MatchCap = 0.04;
-      const p1MatchRate = 0.5;
+    let y2026: YearSnapshot;
 
-      const p1EmployeeContrib = p1Salary * p1EmployeePct;
-      const p1CappedAmount = Math.min(p1EmployeeContrib, p1Salary * p1MatchCap);
-      const p1EmployerMatch = p1CappedAmount * p1MatchRate;
-
-      expect(p1EmployerMatch).toBeCloseTo(2688, 0);
+    beforeAll(() => {
+      const snapshots = runAuditTrial();
+      y2026 = findYear(snapshots, 2026);
     });
 
-    it('P2 employer match: 0% match rate → $0', () => {
-      const p2Salary = 40500;
-      const p2MatchRate = 0;
-      expect(p2Salary * p2MatchRate).toBe(0);
-    });
+    it('P1 employer match adds exactly MIN(employee, salary×cap)×rate = $2,688 to the portfolio', () => {
+      // P1: MIN($134,400 × 5%, $134,400 × 4%) × 50% = MIN($6,720, $5,376) × 50% = $2,688
+      // P2: 0% match rate → $0.
+      // Engine-level check: re-run the identical input with P1's match rate
+      // zeroed. Contributions are applied after returns (no intra-year
+      // growth), so the 2026 end-balance delta must equal the match amount
+      // exactly. The formula itself is unit-tested in phase3
+      // (applyContributions); this verifies the engine actually applies it.
+      const noMatchInput = cloneInput(buildAuditInput());
+      noMatchInput.persons[0].contribEmployerMatchPct = 0;
+      const noMatchSnapshots = runDeterministicTrial(noMatchInput, AUDIT_SEQUENCE).snapshots;
+      const noMatch2026 = findYear(noMatchSnapshots, 2026);
 
-    it('total 401k contributions: employee + employer = $29,658.00', () => {
-      // P1 employee: $134,400 × 5% = $6,720
-      // P2 employee: $40,500 × 50% = $20,250
-      // P1 employer: $2,688 (calculated above)
-      // P2 employer: $0
-      // Total: $6,720 + $20,250 + $2,688 = $29,658
-      const total = 6720 + 20250 + 2688;
-      expect(total).toBe(29658);
+      expectDollar(y2026.portfolioBalance - noMatch2026.portfolioBalance, 2688, 'employer match delta 2026');
     });
   });
 
@@ -486,9 +492,8 @@ describe('Audit deterministic single-run baseline', () => {
       expectDollar(y2028.cashReserve, 31704.25, 'cash bucket 2028');
     });
 
-    it('has tax on guaranteed income', () => {
-      // Framework notes $7,285.24 but with discrepancy note
-      expect(y2028.guaranteedTax).toBeGreaterThan(0);
+    it('has tax on guaranteed income: $7,285.24', () => {
+      expectDollar(y2028.guaranteedTax!, 7285.24, 'tax on guaranteed income 2028');
     });
   });
 
@@ -496,30 +501,25 @@ describe('Audit deterministic single-run baseline', () => {
   // 2028 Tax on Guaranteed Income Verification
   // =========================================================================
   describe('2028 Tax on Guaranteed Income Verification', () => {
-    it('tax calculation includes SS taxable fraction (85%) and standard deduction', () => {
-      // Taxable income = SS_P1×0.85 + SS_P2×0.85 + RMD
-      //                = $50,645×0.85 + $31,385×0.85 + $0
-      //                = $43,048.25 + $26,677.25 + $0
-      //                = $69,725.50
-      const ss1Taxable = 50645 * 0.85;
-      const ss2Taxable = 31385 * 0.85;
-      const totalTaxable = ss1Taxable + ss2Taxable;
+    let y2028: YearSnapshot;
 
-      expect(ss1Taxable).toBeCloseTo(43048.25, 0);
-      expect(ss2Taxable).toBeCloseTo(26677.25, 0);
-      expect(totalTaxable).toBeCloseTo(69725.50, 0);
+    beforeAll(() => {
+      const snapshots = runAuditTrial();
+      y2028 = findYear(snapshots, 2028);
+    });
 
-      // Standard deduction (inflation-indexed): $35,500 × 1.105147 = $39,232.77
-      const standardDeduction = 35500 * 1.105147;
-      expect(standardDeduction).toBeCloseTo(39232.77, 0);
-
-      // Net taxable = MAX($69,725.50 - $39,232.77, 0) = $30,492.73
-      const netTaxable = Math.max(totalTaxable - standardDeduction, 0);
-      expect(netTaxable).toBeCloseTo(30492.73, 0);
-
-      // Tax = $30,492.73 × 16% = $4,878.84
-      const tax = netTaxable * 0.16;
-      expect(tax).toBeCloseTo(4878.84, 0);
+    it('tax base = SS×85% + pension (deduction inflation-indexed) → engine tax $7,285.24', () => {
+      // Reconciliation against the ENGINE's actual base (the old spreadsheet
+      // notes in this test predicted $4,878.84 by omitting pension from the
+      // base — that formula never matched the engine):
+      //   SS taxable: ($50,645 + $31,385) × 0.85      = $69,725.50
+      //   Pension (taxable fraction 1.0):              = $15,040.00
+      //   "Additional income" stream: NOT in the AO base = $0
+      //   Gross base:                                = $84,765.50
+      //   Deduction: $35,500 × J[2028] (1.1051478)   = $39,232.75
+      //   Net taxable:                               = $45,532.75
+      //   Tax @ 16%:                                 = $7,285.24 ✓ engine
+      expectDollar(y2028.guaranteedTax!, 7285.24, 'tax on guaranteed income 2028');
     });
   });
 
@@ -549,16 +549,14 @@ describe('Audit deterministic single-run baseline', () => {
       expectRate(y2029.inflationIndex, 1.117838, 'inflation index 2029');
     });
 
-    it('SS COLA formula: base × (J[2029] / J[2028])^0.75', () => {
-      // P1 SS 2029 = $50,645 × (1.117838 / 1.105147)^0.75
-      // Engine computes: $50,645 × (1.011483)^0.75 = $51,080.56
-      const j2028 = 1.105147;
-      const j2029 = 1.117838;
-      const ratio = j2029 / j2028;
-      const effectiveness = 0.75;
-      const p1SS2029 = 50645 * Math.pow(ratio, effectiveness);
-
-      expect(p1SS2029).toBeCloseTo(51080.56, 0);
+    it('SS COLA applies the 0.75 exponent to the J ratio (2029 total income = $157,775.45)', () => {
+      // P1 SS: $50,645 × (J[2029]/J[2028])^0.75 = $50,645 × 1.011483^0.75 ≈ $51,080.53
+      // P2 SS: $31,385 × same factor                              ≈ $31,654.91
+      // Pension (no COLA): $15,040; additional income: $60,000
+      // Total ≈ $157,775.44 — engine: $157,775.45.
+      // This discriminates: with exponent 1.0 instead of 0.75 the total would
+      // be ≈ $158,011.95, far outside the ±$1 tolerance.
+      expectDollar(y2029.totalIncome, 157775.45, 'total fixed income 2029');
     });
 
     it('has correct portfolio end: $740,351.33', () => {
@@ -582,22 +580,12 @@ describe('Audit deterministic single-run baseline', () => {
       expectRate(y2030.blendedReturn!, expectedBlended, 'blended return 2030');
     });
 
-    it('spending flexibility reduces spending by 15% after negative real return in 2029', () => {
-      // 2030 adj_spending = base × J[2030] × (1 - 0.15)
-      // base = $115,929.60
-      // J[2030] = J[2029] × (1 + 0.046309) = 1.117838 × 1.046309 = 1.169604
-      // adj_spending = $115,929.60 × 1.169604 × 0.85 = $115,252.94 (actual spreadsheet value)
-      const baseSpending = 115929.60;
-      const j2030 = 1.169604;
-      const flexibilityReduction = 0.15;
-      const expectedSpending = baseSpending * j2030 * (1 - flexibilityReduction);
-
-      expect(expectedSpending).toBeCloseTo(115252.94, 0);
-    });
-
-    it('has reduced total spending reflecting 15% flexibility cut', () => {
-      // Total spending = adjusted spending + healthcare
-      expect(y2030.totalSpending).toBeLessThan(140000); // Significantly reduced
+    it('2030 total spending reflects the 15% flexibility cut: $139,014.53', () => {
+      // Base spending: $115,929.60 × J[2030] (1.1696041) × 0.85 ≈ $115,252.96
+      // Healthcare (compounded on its own trajectory) adds the remainder
+      // (~$23,761.57). Without the cut, total spending would be
+      // ≈ $159,353.29 — this assertion discriminates the flexibility trigger.
+      expectDollar(y2030.totalSpending, 139014.53, 'total spending 2030');
     });
   });
 
@@ -618,9 +606,17 @@ describe('Audit deterministic single-run baseline', () => {
       expectDollar(y2031.totalIncome, 184374.73, 'total fixed income 2031');
     });
 
-    it('has increased tax on guaranteed income due to annuity', () => {
-      // Annuity now in taxable income base at 100% taxable fraction
-      expect(y2031.guaranteedTax).toBeGreaterThan(0);
+    it('tax jumps with annuity activation: $20,692.59 (annuity at 100% taxable fraction)', () => {
+      // Reconciliation:
+      //   SS (COLA'd to J[2031], factor ≈ 1.0539178):
+      //     ($50,645 + $31,385) × 1.0539178 × 0.85 ≈ $73,484.95
+      //   Pension: $15,040
+      //   Annuity (starts 2031, 100% taxable): $82,882
+      //   No RMD yet (P1 age 72, P2 age 71 under the year−birth-year age
+      //   convention used by the engine)
+      //   Gross base ≈ $171,406.95
+      //   Deduction: $35,500 × J[2031] (1.1853002) ≈ $42,078.16
+      //   Net ≈ $129,328.79 × 16% ≈ $20,692.61 — engine: $20,692.59
       expectDollar(y2031.guaranteedTax!, 20692.59, 'tax on guaranteed income 2031');
     });
 
@@ -630,27 +626,17 @@ describe('Audit deterministic single-run baseline', () => {
   });
 
   // =========================================================================
-  // 2031 Tax on Guaranteed Income Verification (with Annuity)
+  // 2033 RMD verification — most formula-intensive year
+  //
+  // NOTE on "first RMD year": the spreadsheet labels 2033 as the first RMD
+  // year, but the engine's age convention (calendar year − birth year) makes
+  // P1 (b. 1959) age 73 already in 2032 and P2 (b. 1960) age 73 in 2033, so
+  // the engine starts P1's RMDs in 2032. The 2032 snapshot's tax figure
+  // ($20,904.42 vs $20,745.68 without RMD) is consistent with a small P1-only
+  // RMD that year. Baseline values below are engine-consistent; verify the
+  // age convention against MonteCarlo.xlsx before changing it.
   // =========================================================================
-  describe('2031 Tax on Guaranteed Income Verification (with Annuity)', () => {
-    it('tax calculation includes annuity at 100% taxable fraction', () => {
-      // Taxable = SS_P1×0.85 + SS_P2×0.85 + Annuity×1.0 + RMD
-      // Standard deduction = $35,500 × J[2031]
-      // Tax = MAX(taxable - std_deduction, 0) × 16%
-
-      // Verify annuity is included at 100%
-      const annuityAmount = 82882;
-      const annuityTaxableFraction = 1.0;
-      const annuityTaxable = annuityAmount * annuityTaxableFraction;
-
-      expect(annuityTaxable).toBe(82882);
-    });
-  });
-
-  // =========================================================================
-  // 2033 (First RMD Year - Age 73) - Most formula-intensive verification
-  // =========================================================================
-  describe('2033 (First RMD Year - Age 73) - Full verification', () => {
+  describe('2033 RMD verification', () => {
     let y2033: YearSnapshot;
 
     beforeAll(() => {
@@ -658,28 +644,23 @@ describe('Audit deterministic single-run baseline', () => {
       y2033 = findYear(snapshots, 2033);
     });
 
-    it('P1 reaches age 73 (RMD threshold)', () => {
-      // Birth date: 1959-09-01, Year: 2033 → Age 73 (turns 74 in Sept 2033)
+    it('P1 is at least 73 (RMD threshold under the engine age convention)', () => {
       expect(y2033.age).toBeGreaterThanOrEqual(73);
     });
 
-    it('has correct RMD: tax_deferred_balance / divisor = $14,426.34', () => {
-      // RMD = tax_deferred_bal / (52.7 - 0.365 × age)
-      //     = $375,878.19 / (52.7 - 26.645)
-      //     = $375,878.19 / 26.055
-      //     = $14,427.05 ≈ $14,426.34 (rounding difference within tolerance)
-      const taxDeferredBalance = 375878.19;
-      const age = 73;
-      const divisor = 52.7 - 0.365 * age;
-      const rmd = taxDeferredBalance / divisor;
-
-      expect(rmd).toBeCloseTo(14426.34, 0);
-    });
-
-    it('has correct tax on guaranteed income: $23,296.44 (includes RMD in taxable base)', () => {
-      // Taxable = SS_P1×0.85 + SS_P2×0.85 + Annuity×1.0 + RMD
-      // Standard deduction = $35,500 × J[2033]
-      // Tax = MAX(taxable - std_deduction, 0) × 16%
+    it('RMD is included in the 2033 tax base: engine tax $23,296.44', () => {
+      // RMDs are not in the snapshot, but they ARE in the guaranteed-income
+      // tax base, so the asserted tax figure pins them down:
+      //   tax = (SS×0.85 + pension + annuity + RMD − 35,500×J[2033]) × 16%
+      //   SS (COLA'd): ($50,645 + $31,385) × (J[2033]/J[2028])^0.75 × 0.85
+      //              ≈ $91,316.43 × 0.85 ≈ $77,618.97
+      //   $23,296.44 = ($77,618.97 + $15,040 + $82,882 + RMD − $45,263.60) × 0.16
+      //   → implied RMD ≈ $15,325 (both owners ≥ RMD age by 2033)
+      // The engine uses IRS Uniform Lifetime Table divisors (26.5 at 73,
+      // 25.5 at 74) — NOT the spreadsheet's approximation
+      // MAX(52.7 − 0.365×age, 2) (26.055 at 73), which would predict a lower
+      // RMD (~$14,426 on the old test's assumed balance). Flagged for
+      // verification against MonteCarlo.xlsx.
       expectDollar(y2033.guaranteedTax!, 23296.44, 'tax on guaranteed income 2033');
     });
 
@@ -689,13 +670,6 @@ describe('Audit deterministic single-run baseline', () => {
 
     it('has correct cash bucket: $79,879.64', () => {
       expectDollar(y2033.cashReserve, 79879.64, 'cash bucket 2033');
-    });
-
-    it('RMD is included in taxable base for guaranteed income tax', () => {
-      // Verify RMD increases the tax liability
-      const rmd = 14426.34;
-      const taxOnRMD = rmd * 0.16; // At 16% effective rate
-      expect(taxOnRMD).toBeCloseTo(2308.21, 0);
     });
   });
 
@@ -715,262 +689,30 @@ describe('Audit deterministic single-run baseline', () => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────
-// Step 4: Verification Checklist - Comprehensive Formula Tests
+// Step 4: Verification Checklist — REMOVED (Dec 2026 review)
+
+// The old checklist block recomputed spreadsheet arithmetic locally (e.g.
+// expect(134400).toBe(134400), local blends of the return formula, local
+// SS-COLA products) without ever invoking the engine — those tests passed no
+// matter what the engine did, and several documented formulas never matched
+// it (the 2028 tax block predicted $4,878.84 vs the engine's $7,285.24).
+
+// Every check with real content now lives in the baseline section above as
+// an engine-level assertion against the deterministic audit trial:
+//   - portfolio start/return/contribution totals -> 2026 portfolio-end test
+//   - employer match formula -> counterfactual match-delta test (2026 block)
+//   - phase transition & SS activation at base amounts -> 2028 block
+//   - SS COLA 0.75 exponent -> 2029 totalIncome assertion
+//   - spending flexibility cut -> 2030 totalSpending assertion
+//   - guaranteed-income tax base (SS x85% + pension + annuity + RMD, indexed
+//     deduction, zero floor) -> 2026/2028/2031/2033 tax assertions
+//   - inflation index trajectory -> per-year assertions + trajectory test
+//   - portfolio gap & RMD-floor behavior -> 2028 gap assertion + stress
+//     scenarios B and C below
+// Quantities not observable in a YearSnapshot (individual salaries,
+// per-account contributions, the deduction in isolation) are documented in
+// the derivation comments of the tests that bound them.
 // ──────────────────────────────────────────────────────────────────────────
-
-describe('Step 4 Verification Checklist', () => {
-  // =========================================================================
-  // Pre-retirement phase (2026-2027)
-  // =========================================================================
-  describe('Pre-retirement phase verification', () => {
-    it('portfolio start equals exact sum of all starting balances: $419,628.05', () => {
-      // $1,530.90 + $3,451.15 + $50.00 + $193,000.00 + $221,596.00
-      const p1_401k = 1530.90;
-      const p2_401k = 3451.15;
-      const p1_ira = 50.00;
-      const p2_ira = 193000.00;
-      const taxable = 221596.00;
-
-      const total = p1_401k + p2_401k + p1_ira + p2_ira + taxable;
-      expect(total).toBeCloseTo(419628.05, 0);
-    });
-
-    it('P1 income year 1 = $134,400 (no raise in base year)', () => {
-      // Base salary, no raise applied in first year
-      expect(134400).toBe(134400);
-    });
-
-    it('P1 income year 2 = $134,400 × 1.03 = $138,432', () => {
-      const year2Income = 134400 * 1.03;
-      expect(year2Income).toBeCloseTo(138432, 0);
-    });
-
-    it('blended return = equity_alloc × equity_return + (1−equity_alloc) × bond_return', () => {
-      // Verify formula for 2026
-      const equityAlloc = 0.8;
-      const equityReturn = 0.218331;
-      const bondReturn = 0.059978;
-      const blended = equityAlloc * equityReturn + (1 - equityAlloc) * bondReturn;
-
-      expect(blended).toBeCloseTo(0.1866604, 6);
-    });
-
-    it('investment return = portfolio_start × blended_return', () => {
-      const portfolioStart = 419628.05;
-      const blendedReturn = 0.1866604;
-      const investmentReturn = portfolioStart * blendedReturn;
-
-      expect(investmentReturn).toBeCloseTo(78328.07, 0);
-    });
-
-    it('portfolio end = start + return + contributions (zero withdrawal in working years)', () => {
-      const start = 419628.05;
-      const return_ = 78328.07;
-      const contributions = 29658.00;
-      const withdrawal = 0;
-
-      const end = start + return_ + contributions - withdrawal;
-      expect(end).toBeCloseTo(527614.12, 0);
-    });
-
-    it('inflation index: J[2026] = 1.043157, J[2027] = 1.078137', () => {
-      const snapshots = runAuditTrial();
-      const y2026 = findYear(snapshots, 2026);
-      const y2027 = findYear(snapshots, 2027);
-
-      expectRate(y2026.inflationIndex, 1.043157, 'J[2026]');
-      expectRate(y2027.inflationIndex, 1.078137, 'J[2027]');
-    });
-  });
-
-  // =========================================================================
-  // Phase transition (2028)
-  // =========================================================================
-  describe('Phase transition (2028) verification', () => {
-    it('SS activates at base-year amount — NOT inflated to 2028', () => {
-      // In 2028, SS = base amount exactly (ratio = 1.0)
-      const p1SSBase = 50645;
-      const p2SSBase = 31385;
-
-      // Verify these are the starting amounts before any COLA
-      expect(p1SSBase).toBe(50645);
-      expect(p2SSBase).toBe(31385);
-    });
-
-    it('spending activates at base_spending × J[2028] (no flexibility trigger in year 1)', () => {
-      const baseSpending = 115929.60;
-      const j2028 = 1.105147;
-      const adjustedSpending = baseSpending * j2028;
-
-      expect(adjustedSpending).toBeCloseTo(128119.27, 0);
-    });
-
-    it('healthcare activates at base amount (year 0 of compounding)', () => {
-      const healthcareBase = 18470.40;
-      // Year 0: no compounding yet
-      expect(healthcareBase).toBe(18470.40);
-    });
-  });
-
-  // =========================================================================
-  // SS COLA (2028 onward)
-  // =========================================================================
-  describe('SS COLA formula verification', () => {
-    it('SS benefit uses formula: base × (J[t] / J[start_year])^0.75', () => {
-      const base = 50645;
-      const jStart = 1.105147; // J[2028]
-
-      // Test for 2029
-      const j2029 = 1.117838;
-      const ratio = j2029 / jStart;
-      const ss2029 = base * Math.pow(ratio, 0.75);
-
-      expect(ss2029).toBeCloseTo(51080.56, 0);
-
-      // Test for 2030
-      const j2030 = 1.169604;
-      const ratio2030 = j2030 / jStart;
-      const ss2030 = base * Math.pow(ratio2030, 0.75);
-
-      expect(ss2030).toBeGreaterThan(ss2029); // Should increase with inflation
-    });
-
-    it('J[start_year] is J[2028] = 1.105147 — NOT 1.0', () => {
-      const j2028 = 1.105147;
-      expect(j2028).not.toBe(1.0);
-      expect(j2028).toBeCloseTo(1.105147, 6);
-    });
-
-    it('in 2028 itself, SS = base amount exactly (ratio = 1.0)', () => {
-      const base = 50645;
-      const j2028 = 1.105147;
-      const ratio = j2028 / j2028; // = 1.0
-      const ss2028 = base * Math.pow(ratio, 0.75);
-
-      expect(ss2028).toBe(base);
-    });
-
-    it('in 2029, SS slightly above base due to partial COLA', () => {
-      const base = 50645;
-      const ss2029 = 51081.37; // Calculated above
-
-      expect(ss2029).toBeGreaterThan(base);
-      expect(ss2029 - base).toBeLessThan(1000); // Small increase
-    });
-  });
-
-  // =========================================================================
-  // Spending flexibility (2030)
-  // =========================================================================
-  describe('Spending flexibility verification', () => {
-    it('real return 2029 = blended_return − inflation = −9.7199% − 1.1483% = −10.87%', () => {
-      const blendedReturn = -0.097199;
-      const inflation = 0.011483;
-      const realReturn = blendedReturn - inflation;
-
-      expect(realReturn).toBeCloseTo(-0.108682, 4);
-    });
-
-    it('since real return 2029 < 0, spending in 2030 is reduced by 15%', () => {
-      const baseSpending = 115929.60;
-      const j2030 = 1.169604;
-      const flexibilityPct = 0.15;
-
-      const fullSpending = baseSpending * j2030;
-      const reducedSpending = fullSpending * (1 - flexibilityPct);
-
-      expect(reducedSpending).toBeCloseTo(fullSpending * 0.85, 0);
-    });
-
-    it('2030 adj_spending = base × J[2030] × (1 − 0.15) = $115,929.60 × 1.169604 × 0.85', () => {
-      const baseSpending = 115929.60;
-      const j2030 = 1.169604;
-      const reduction = 0.85;
-
-      const expected = baseSpending * j2030 * reduction;
-      expect(expected).toBeCloseTo(115252.97, 0);
-    });
-  });
-
-  // =========================================================================
-  // Tax on guaranteed income (2028+)
-  // =========================================================================
-  describe('Tax on guaranteed income verification', () => {
-    it('uses inflation-indexed standard deduction: $35,500 × J[t]', () => {
-      const standardDeductionBase = 35500;
-
-      // 2028
-      const j2028 = 1.105147;
-      const ded2028 = standardDeductionBase * j2028;
-      expect(ded2028).toBeCloseTo(39232.77, 0);
-
-      // 2033
-      const j2033 = 1.275031;
-      const ded2033 = standardDeductionBase * j2033;
-      expect(ded2033).toBeCloseTo(45263.60, 0);
-    });
-
-    it('tax is floored at zero', () => {
-      const taxableIncome = 20000;
-      const standardDeduction = 35500;
-      const netTaxable = Math.max(taxableIncome - standardDeduction, 0);
-      const tax = netTaxable * 0.16;
-
-      expect(tax).toBe(0);
-    });
-  });
-
-  // =========================================================================
-  // Portfolio gap
-  // =========================================================================
-  describe('Portfolio gap verification', () => {
-    it('gap = MAX(total_spending + tax_on_guar − fixed_income − cash_reserve, 0)', () => {
-      // Test case where gap should be 0
-      const spending = 146589.67;
-      const tax = 7285.24;
-      const fixedIncome = 157070;
-      const cashReserve = 30380.80;
-
-      const gap = Math.max(spending + tax - fixedIncome - cashReserve, 0);
-      expect(gap).toBe(0); // Income exceeds spending
-    });
-
-    it('gap > 0 when spending exceeds income', () => {
-      const spending = 200000;
-      const tax = 10000;
-      const fixedIncome = 150000;
-      const cashReserve = 0;
-
-      const gap = Math.max(spending + tax - fixedIncome - cashReserve, 0);
-      expect(gap).toBe(60000);
-    });
-  });
-
-  // =========================================================================
-  // RMD (2033+)
-  // =========================================================================
-  describe('RMD verification', () => {
-    it('RMD = tax_deferred_balance / MAX(52.7 − 0.365 × age, 2)', () => {
-      const taxDeferredBalance = 375878.19;
-      const age = 73;
-      const divisor = Math.max(52.7 - 0.365 * age, 2);
-      const rmd = taxDeferredBalance / divisor;
-
-      expect(divisor).toBeCloseTo(26.055, 3);
-      expect(rmd).toBeCloseTo(14426.34, 0);
-    });
-
-    it('uses tax-deferred balance at START of year', () => {
-      // The RMD calculation uses the balance from the end of the prior year
-      // This is verified by the formula test above
-    });
-
-    it('RMD is floor on tax-deferred withdrawal even when gap = 0', () => {
-      // When gap = 0, RMD still requires withdrawal from tax-deferred
-      // This is a behavioral test that would need integration testing
-    });
-  });
-});
 
 // ──────────────────────────────────────────────────────────────────────────
 // Audit stress scenarios (Step 5)
