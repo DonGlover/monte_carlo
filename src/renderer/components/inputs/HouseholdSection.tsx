@@ -7,6 +7,7 @@ export function HouseholdSection() {
   const { state, selectScenario } = useScenario();
   const scenario = state.activeScenario;
   const [pendingYear, setPendingYear] = useState<number | null>(null);
+  const [pendingHouseholdType, setPendingHouseholdType] = useState<'Single' | 'Couple' | null>(null);
   const yearInputRef = useRef<HTMLInputElement | null>(null);
   if (!scenario) return null;
 
@@ -15,24 +16,26 @@ export function HouseholdSection() {
 
   async function handleHouseholdChange(type: 'Single' | 'Couple') {
     if (type === scenario!.household_type) return;
-    await api.scenarioUpdate(scenario!.id, { household_type: type });
+    if (type === 'Single') {
+      // Switching to Single permanently deletes person slot 2 (their accounts
+      // and income streams cascade via FK). Confirm before doing anything.
+      setPendingHouseholdType('Single');
+      return;
+    }
+    await applyHouseholdChange(type);
+  }
 
+  async function applyHouseholdChange(type: 'Single' | 'Couple') {
     if (type === 'Couple') {
       // Create person slot 2
+      await api.scenarioUpdate(scenario!.id, { household_type: type });
       await api.personUpsert({ scenario_id: scenario!.id, slot: 2 });
-    }
-    // If switching to Single, person slot 2 is deleted via cascade when we
-    // explicitly remove it
-    if (type === 'Single') {
-      const p2 = scenario!.persons.find(p => p.slot === 2);
-      if (p2) {
-        // Delete person 2's accounts and streams will cascade via FK
-        // We need a person:delete — for now use scenario:update approach
-        // Actually we just re-fetch; the DB cascade handles it on the person row
-        // We need to delete person slot 2 directly
-        const db = await api.scenarioGet(scenario!.id);
-        // Simplest: do an update to remove person 2 from server
-      }
+    } else {
+      // Delete person 2 first; their accounts and income streams cascade.
+      // Then flip the household type (a single-row update, the least likely
+      // step to fail).
+      await api.personDelete(scenario!.id, 2);
+      await api.scenarioUpdate(scenario!.id, { household_type: type });
     }
     await selectScenario(scenario!.id);
   }
@@ -105,6 +108,30 @@ export function HouseholdSection() {
           className="household-section__input"
         />
       </div>
+      {pendingHouseholdType !== null && (
+        <div className="household-section__modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="household-warning-title">
+          <div className="household-section__modal">
+            <h4 id="household-warning-title" className="household-section__modal-title">Switch to Single?</h4>
+            <p className="household-section__modal-body">
+              This permanently deletes the second person and all of their accounts and income streams.
+            </p>
+            <div className="household-section__modal-actions">
+              <button type="button" className="household-section__modal-btn household-section__modal-btn--secondary" onClick={() => setPendingHouseholdType(null)}>Cancel</button>
+              <button
+                type="button"
+                className="household-section__modal-btn household-section__modal-btn--primary"
+                onClick={() => {
+                  const target = pendingHouseholdType;
+                  setPendingHouseholdType(null);
+                  if (target) applyHouseholdChange(target);
+                }}
+              >
+                Delete &amp; Switch
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {pendingYear !== null && (
         <div className="household-section__modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="year-warning-title">
           <div className="household-section__modal">

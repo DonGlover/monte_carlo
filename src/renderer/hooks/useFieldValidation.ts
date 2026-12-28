@@ -22,11 +22,13 @@ export function useFieldValidation() {
     (fieldName: string, value: string | number | null | undefined) => {
       const result = validateNumericInput(fieldName, value);
 
-      // Handle errors
-      if (!result.valid && result.error) {
+      // Handle errors. Capture into locals first — property narrowing does
+      // not survive into the setState callbacks below.
+      const errorMessage = result.error;
+      if (!result.valid && errorMessage !== undefined) {
         setFieldErrors((prev) => ({
           ...prev,
-          [fieldName]: result.error,
+          [fieldName]: errorMessage,
         }));
       } else {
         setFieldErrors((prev) => {
@@ -37,10 +39,11 @@ export function useFieldValidation() {
       }
 
       // Handle warnings
-      if (result.warning) {
+      const warningMessage = result.warning;
+      if (warningMessage !== undefined) {
         setFieldWarnings((prev) => ({
           ...prev,
-          [fieldName]: result.warning,
+          [fieldName]: warningMessage,
         }));
       } else {
         setFieldWarnings((prev) => {

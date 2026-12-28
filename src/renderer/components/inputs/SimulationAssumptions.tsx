@@ -10,12 +10,6 @@ export function SimulationAssumptions() {
   const scenario = state.activeScenario;
   if (!scenario) return null;
 
-  // DEBUG: Show validation errors
-  const allErrors = Object.keys({
-    bond_mean: getError('bond_mean'),
-    bond_stddev: getError('bond_stddev'),
-  }).filter(k => getError(k)).join(', ');
-
   const params: SimParams = typeof scenario.sim_params === 'string'
     ? JSON.parse(scenario.sim_params) : scenario.sim_params;
 
@@ -42,61 +36,79 @@ export function SimulationAssumptions() {
     'capital_gains_rate', 'state_income_tax_rate', 'spending_phasedown_pct',
   ];
 
+  /**
+   * Core numeric-blur logic shared by plain and money-formatted inputs.
+   * `raw` is the entered text (comma-stripped for money fields);
+   * `writeDisplay` updates the input's visible text (used for the reset-on-
+   * rejection paths). Returns true when the input was rejected and should
+   * keep focus — callers never fabricate event objects; both call sites own
+   * their real DOM element.
+   */
+  function applyNumValue(
+    key: string,
+    isAnnotated: boolean,
+    raw: string,
+    writeDisplay: (text: string) => void,
+  ): boolean {
+    const displayVal = raw === '' ? null : parseFloat(raw);
+
+    // Explicitly reject NaN and Infinity
+    if (displayVal !== null && !Number.isFinite(displayVal)) {
+      const savedVal = getVal(key);
+      if (savedVal != null && percentFields.includes(key)) {
+        writeDisplay((parseFloat(savedVal as any) * 100).toFixed(2));
+      } else if (savedVal != null) {
+        writeDisplay(String(savedVal));
+      } else {
+        writeDisplay('');
+      }
+      validate(key, displayVal); // Trigger validation to show error
+      return true;
+    }
+
+    // Validate on displayed value (for percentages, this is 0-100)
+    // Returns false if hard limit violated (error), true if valid or just warning
+    let isValid = true;
+    if (displayVal !== null) {
+      isValid = validate(key, displayVal);
+    }
+
+    // Only proceed with save if validation passed (no hard limit errors)
+    if (!isValid) {
+      // Reset input to saved value to show rejection
+      const savedVal = getVal(key);
+      if (savedVal != null && percentFields.includes(key)) {
+        writeDisplay((parseFloat(savedVal as any) * 100).toFixed(2));
+      } else if (savedVal != null) {
+        writeDisplay(String(savedVal));
+      }
+      return true; // Hard limit error, don't save
+    }
+
+    // Convert to storage value
+    let val = displayVal;
+    if (percentFields.includes(key) && val != null) {
+      val = val / 100;
+    }
+    const current = getVal(key);
+    if (val !== current) {
+      if (isAnnotated) {
+        const existing = (params as any)[key];
+        saveParam(key, { value: val, note: existing?.note ?? null });
+      } else {
+        saveParam(key, val);
+      }
+    }
+    return false;
+  }
+
   function numBlur(key: string, isAnnotated = false) {
     return (e: React.FocusEvent<HTMLInputElement>) => {
-      let raw = e.target.value;
-      let displayVal = raw === '' ? null : parseFloat(raw);
-
-      // Explicitly reject NaN and Infinity
-      if (displayVal !== null && (isNaN(displayVal) || !isFinite(displayVal))) {
-        const savedVal = getVal(key);
-        if (savedVal != null && percentFields.includes(key)) {
-          e.target.value = (parseFloat(savedVal as any) * 100).toFixed(2);
-        } else if (savedVal != null) {
-          e.target.value = String(savedVal);
-        } else {
-          e.target.value = '';
-        }
-        validate(key, displayVal); // Trigger validation to show error
-        setTimeout(() => e.target.focus(), 0);
-        return;
-      }
-
-      // Validate on displayed value (for percentages, this is 0-100)
-      // Returns false if hard limit violated (error), true if valid or just warning
-      let isValid = true;
-      if (displayVal !== null) {
-        isValid = validate(key, displayVal);
-      }
-
-      // Only proceed with save if validation passed (no hard limit errors)
-      if (!isValid) {
-        // Reset input to saved value to show rejection
-        const savedVal = getVal(key);
-        if (savedVal != null && percentFields.includes(key)) {
-          e.target.value = (parseFloat(savedVal as any) * 100).toFixed(2);
-        } else if (savedVal != null) {
-          e.target.value = String(savedVal);
-        }
-        // Auto-focus back to field so user can try again or exit
-        setTimeout(() => e.target.focus(), 0);
-        return; // Hard limit error, don't save
-      }
-
-      // Convert to storage value
-      let val = displayVal;
-      if (percentFields.includes(key) && val != null) {
-        val = val / 100;
-      }
-      const current = getVal(key);
-      if (val !== current) {
-        if (isAnnotated) {
-          const existing = (params as any)[key];
-          saveParam(key, { value: val, note: existing?.note ?? null });
-        } else {
-          saveParam(key, val);
-        }
-      }
+      const rejected = applyNumValue(key, isAnnotated, e.target.value, text => {
+        e.target.value = text;
+      });
+      // Auto-focus back to field so user can try again or exit
+      if (rejected) setTimeout(() => e.target.focus(), 0);
     };
   }
 
@@ -261,12 +273,22 @@ export function SimulationAssumptions() {
                             : Number(getVal(f.key)).toLocaleString()
                         }
                         onBlur={e => {
-                          const raw = e.target.value.replace(/,/g, '');
+                          const input = e.target;
+                          const raw = input.value.replace(/,/g, '');
                           // If blank, treat as 0 for display
-                          const val = raw === '' ? 0 : parseFloat(raw);
-                          if (val !== getVal(f.key)) numBlur(f.key, f.annotated)({ ...e, target: { ...e.target, value: raw } });
-                          if (!isNaN(val)) e.target.value = val.toLocaleString();
-                          if (raw === '') e.target.value = '0';
+                          const normalized = raw === '' ? '0' : raw;
+                          const rejected = applyNumValue(f.key, !!f.annotated, normalized, text => {
+                            // Reset path: show the saved value, money-formatted
+                            const n = parseFloat(text);
+                            input.value = Number.isFinite(n) ? n.toLocaleString() : text;
+                          });
+                          if (rejected) {
+                            setTimeout(() => input.focus(), 0);
+                            return;
+                          }
+                          // Accepted: re-format with thousands separators
+                          const val = parseFloat(normalized);
+                          if (Number.isFinite(val)) input.value = val.toLocaleString();
                         }}
                         className={`sim-assumptions__input sim-assumptions__input--w${f.width ?? 90}`}
                         style={{ border: 'none', background: 'transparent', paddingLeft: 0 }}

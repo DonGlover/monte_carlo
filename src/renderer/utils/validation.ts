@@ -290,9 +290,12 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
   },
   bootstrap_block_length: {
     min: 1,
-    max: 1000,
+    // The historical dataset spans 1928–2024 (97 rows); blocks longer than
+    // the dataset cannot be sampled. The engine clamps defensively, but the
+    // UI should not offer values that would be silently truncated.
+    max: 97,
     format: 'count',
-    description: 'Block length must be between 1 and 1,000',
+    description: 'Block length must be between 1 and 97 (the size of the historical dataset)',
   },
   random_seed: {
     min: 0,
@@ -428,11 +431,17 @@ export function validateNumericInput(
 
   const numValue = typeof value === 'string' ? parseFloat(value) : value;
 
-  if (isNaN(numValue)) {
+  // Number.isFinite (not isNaN) so Infinity — reachable via parseFloat of
+  // strings like "1e999" — is rejected too.
+  if (!Number.isFinite(numValue)) {
     return { valid: false, error: 'Must be a valid number' };
   }
 
-  const rule = VALIDATION_RULES[fieldName];
+  // Table components validate per-row with composite keys like `shares_12`
+  // (so each row can display its own error). Fall back to the base field
+  // name so those fields still get their min/max rules.
+  const rule = VALIDATION_RULES[fieldName]
+    ?? VALIDATION_RULES[fieldName.replace(/_\d+$/, '')];
   if (!rule) {
     // No rule defined, allow any number
     return { valid: true };

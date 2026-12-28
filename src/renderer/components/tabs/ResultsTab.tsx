@@ -46,7 +46,6 @@ export function ResultsTab() {
   const lastProgressPctRef = useRef(-1);
   const pendingProgressRef = useRef<{ completedTrials: number; totalTrials: number } | null>(null);
   const progressRafRef = useRef<number | null>(null);
-  const skipLoadRunsRef = useRef(false);
 
   // Build pre-run warnings as derived data instead of effect-driven state.
   const warnings = useMemo(() => {
@@ -111,10 +110,9 @@ export function ResultsTab() {
     setLastRunId(null);
     try {
       const runId = await api.simulationRun(scenario.id, engine, note || null);
-      // Refresh runs list
+      // Refresh runs list. (No skip-flag needed: the auto-load effect below
+      // depends only on [scenario], which this handler does not change.)
       const updated = await api.simulationRuns(scenario.id);
-      // Skip the auto-load effect to avoid cascading updates
-      skipLoadRunsRef.current = true;
       setLastRunId(runId);
       setRuns(updated);
       if (updated.length > 0) {
@@ -132,12 +130,9 @@ export function ResultsTab() {
 
   // --- End simulation run controls ---
 
-  // Load runs when scenario changes (skip during running or right after manual update)
+  // Load runs when scenario changes
   useEffect(() => {
-    if (!scenario || skipLoadRunsRef.current) {
-      skipLoadRunsRef.current = false;
-      return;
-    }
+    if (!scenario) return;
 
     const loadRuns = async () => {
       const data = await api.simulationRuns(scenario.id);

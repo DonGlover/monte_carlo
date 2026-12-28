@@ -30,13 +30,6 @@ export function AccountCard({ account }: Props) {
     if (state.activeScenarioId) await selectScenario(state.activeScenarioId);
   }
 
-  function numBlur(field: string) {
-    return (e: React.FocusEvent<HTMLInputElement>) => {
-      const val = e.target.value === '' ? null : parseFloat(e.target.value);
-      if (val !== (account as any)[field]) save(field, val as any);
-    };
-  }
-
   function equityBlur(e: React.FocusEvent<HTMLInputElement>) {
     // Convert from percentage (0-100) to decimal (0-1)
     const pctValue = e.target.value === '' ? null : parseFloat(e.target.value);

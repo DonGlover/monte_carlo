@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import './PrintReport.css';
-import { Scenario, SimulationRun } from '../../../types/models';
+import { Scenario, SimulationRun, TrialResult } from '../../types/models';
 import { OutcomeDistributionChart } from '../results/OutcomeDistributionChart';
 import { FailureTimingChart } from '../results/FailureTimingChart';
 import { api } from '../../api';
 
 interface PrintReportProps {
-  run: SimulationRun;
+  // The print window receives the run enriched with its per-trial rows
+  // (export-handlers attaches `trials` to the print-request payload).
+  run: SimulationRun & { trials: TrialResult[] };
   scenario: Scenario;
   mode: 'results-only' | 'full-report';
 }
