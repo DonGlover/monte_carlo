@@ -92,9 +92,18 @@ export function executeWithdrawals(
   }
 
   // Per spreadsheet: TD target = RMD + gross-up for remaining gap (ADDITIVE).
-  // RMD tax is pre-charged via AO (guaranteed income tax). The RMD withdrawal itself
-  // does NOT go to a cash reserve — it simply leaves the portfolio. The net of any
-  // above-RMD withdrawal (after income tax) covers the remaining spending gap.
+  // The RMD withdrawal itself does NOT go to a cash reserve — it simply leaves
+  // the portfolio. The net of any above-RMD withdrawal (after income tax)
+  // covers the remaining spending gap.
+  //
+  // NOTE (review Dec 2026): RMDs may be taxed TWICE under the current design —
+  // once via the AO guaranteed-income tax base (the engine includes totalRmd in
+  // grossGuaranteedIncome, and that tax is charged against the cash reserve),
+  // and again via the (1 - effectiveTaxRate) haircut applied to the reinvested
+  // RMD proceeds below. This behavior matches the deterministic audit baseline,
+  // so it is preserved here; verify against MonteCarlo.xlsx and, if the
+  // spreadsheet taxes RMDs only once, remove ONE of the two mechanisms (and
+  // regenerate the audit baseline in the same change).
   const grossNeededFromTD = remainingGap > 0
     ? grossUpTaxDeferred(remainingGap, effectiveTaxRate)
     : 0;
@@ -128,6 +137,7 @@ export function executeWithdrawals(
   // After-tax RMD proceeds are reinvested into the taxable account (not cash reserve).
   // The spreadsheet's AS (cash bucket) formula excludes RMDs from AB, confirming the
   // proceeds flow to taxable reinvestment rather than the cash bucket.
+  // (See NOTE above — this haircut may double-count RMD tax already charged via AO.)
   afterTaxRmd = actualRmd * (1 - effectiveTaxRate);
 
   // ── Step 3: Roth accounts ──

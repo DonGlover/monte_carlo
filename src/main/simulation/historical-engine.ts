@@ -7,7 +7,7 @@ import type {
 } from './types';
 import type { HistoricalDataRow } from '../../renderer/types/models';
 import {
-  createRng, normalDraw, runTrialWithReturns, computeStats,
+  createRng, normalDraw, runTrialWithReturns, computeStats, validateSimulationInput,
 } from './parametric-engine';
 import type { DeterministicSequencePoint } from './parametric-engine';
 import { createTaxEngine } from './tax-engine/factory';
@@ -35,10 +35,17 @@ function expandDeterministicSeries(
 function buildBootstrapSeries(
   historicalData: HistoricalDataRow[],
   horizonYears: number,
-  blockLength: number,
+  rawBlockLength: number,
   rng: () => number,
 ): BootstrapSeries {
   const totalYears = historicalData.length;
+  if (totalYears === 0) {
+    throw new Error('Historical dataset is empty — cannot run bootstrap simulation.');
+  }
+  // Clamp block length to [1, dataset size]. A block longer than the dataset
+  // would produce negative start indices; a zero/negative block length would
+  // loop forever. sim_params can arrive unvalidated (e.g. JSON import).
+  const blockLength = Math.max(1, Math.min(Math.floor(rawBlockLength), totalYears));
   const maxStart = totalYears - blockLength; // spec: 97 - 5 = 92, giving 93 positions (0-92)
   const blocksNeeded = Math.ceil(horizonYears / blockLength);
 
@@ -74,6 +81,7 @@ export function runHistoricalSimulation(
 ): SimulationOutput {
   const params = input.simParams;
   const trialCount = params.trial_count;
+  validateSimulationInput(input, trialCount);
   const blockLength = params.bootstrap_block_length;
   const inflationSource = params.inflation_source_historical; // 'historical' or 'parametric'
   const rng = createRng(params.random_seed);
@@ -129,6 +137,7 @@ export function runSingleHistoricalTrial(
   deterministicSequence?: DeterministicSequencePoint[],
 ): DetailedTrialOutput {
   const params = input.simParams;
+  validateSimulationInput(input, 1);
   const blockLength = params.bootstrap_block_length;
   const inflationSource = params.inflation_source_historical;
   const rng = createRng(seed);

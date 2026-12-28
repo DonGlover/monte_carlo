@@ -34,7 +34,7 @@ function expandDeterministicSeries(
 
 // ── Random number utilities ─────────────────────────────────────────────
 
-/** Seeded PRNG (xoshiro128**). Pass null seed for Math.random() fallback. */
+/** Seeded PRNG (splitmix32). Pass null seed for Math.random() fallback. */
 export function createRng(seed: number | null): () => number {
   if (seed === null) return Math.random;
   // Simple splitmix32 to initialise state from a single seed
@@ -97,6 +97,29 @@ export function initStreamStates(input: SimulationInput): IncomeStreamState[] {
   }));
 }
 
+// ── Input validation ────────────────────────────────────────────────────
+
+/**
+ * Guards against structurally invalid simulation inputs that would otherwise
+ * produce NaN results, hangs, or opaque crashes deep inside the trial loop.
+ * sim_params can reach the engine unvalidated (e.g. via JSON import), so the
+ * engine must not trust it.
+ */
+export function validateSimulationInput(input: SimulationInput, trialCount: number): void {
+  if (!input.persons || input.persons.length === 0) {
+    throw new Error('Simulation input has no persons configured for this scenario.');
+  }
+  if (!Number.isFinite(trialCount) || trialCount < 1) {
+    throw new Error(`Invalid trial count (${trialCount}): must be at least 1.`);
+  }
+  const maxPlanYear = Math.max(...input.persons.map(p => p.planThroughYear));
+  if (!Number.isFinite(maxPlanYear) || maxPlanYear < input.currentYear) {
+    throw new Error(
+      `Invalid planning horizon: plan-through year (${maxPlanYear}) is before the current year (${input.currentYear}).`,
+    );
+  }
+}
+
 // ── Core engine ─────────────────────────────────────────────────────────
 
 export function runParametricSimulation(
@@ -106,6 +129,7 @@ export function runParametricSimulation(
 ): SimulationOutput {
   const params = input.simParams;
   const trialCount = params.trial_count;
+  validateSimulationInput(input, trialCount);
   const rng = createRng(params.random_seed);
   const taxEngine: TaxEngine = createTaxEngine(input.taxEngineId, params);
 
@@ -190,10 +214,13 @@ export function runTrialWithReturns(
   let depleted = false;
   let depletionYear: number | null = null;
 
-  // Track alive status for each person by year
-  const personDeathYears = new Map<number, number>();
+  // Person birth-year lookup (used by annuity exclusion-ratio age computation)
+  const personBirthYears = new Map<number, number>();
   for (const p of input.persons) {
-    personDeathYears.set(p.id, p.planThroughYear);
+    if (p.birthDate) {
+      const birthYear = new Date(p.birthDate).getFullYear();
+      if (!isNaN(birthYear)) personBirthYears.set(p.id, birthYear);
+    }
   }
 
   for (let t = 0; t < horizonYears; t++) {
@@ -254,7 +281,7 @@ export function runTrialWithReturns(
       params.ss_cola_effectiveness.value,
       params.ss_taxable_fraction,
       params.pension_taxable_fraction,
-      { alivePersonIds, survivorId }
+      { alivePersonIds, survivorId, personBirthYears }
     );
     streams = incomeResult.updatedStreams;
 
@@ -263,8 +290,8 @@ export function runTrialWithReturns(
     // so it will be higher by the time retirement starts in 2028.
     // HC is zeroed pre-retirement, but t keeps compounding so retirement-year amount is correct.
     const spendingResult = computeYearSpending(
-      year < spendingStartYear ? 0 : (input.baseSpendingTotal ?? input.baseSpending),
-      year < spendingStartYear ? 0 : (input.healthcareSpendingTotal ?? input.healthcareSpending),
+      year < spendingStartYear ? 0 : input.baseSpending,
+      year < spendingStartYear ? 0 : input.healthcareSpending,
       J[t],
       params.healthcare_inflation_rate.value,
       t,  // years since simulation start (2026 budget dollars)
@@ -451,6 +478,7 @@ export function runSingleParametricTrial(
   deterministicSequence?: DeterministicSequencePoint[],
 ): DetailedTrialOutput {
   const params = input.simParams;
+  validateSimulationInput(input, 1);
   const rng = createRng(seed);
   const taxEngine: TaxEngine = createTaxEngine(input.taxEngineId, params);
 
@@ -491,6 +519,9 @@ export function runSingleParametricTrial(
 
 export function computeStats(trials: TrialOutput[]): SimulationOutput {
   const n = trials.length;
+  if (n === 0) {
+    throw new Error('computeStats called with zero trials.');
+  }
   const balances = trials.map(t => t.finalBalance).sort((a, b) => a - b);
 
   const failedTrials = trials.filter(t => t.depleted);

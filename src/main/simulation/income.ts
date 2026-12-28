@@ -86,7 +86,12 @@ export function computeYearIncome(
   ssColaEffectiveness: number,
   ssTaxableFraction: number,
   pensionTaxableFraction: number,
-  opts?: { alivePersonIds?: number[]; survivorId?: number | null }
+  opts?: {
+    alivePersonIds?: number[];
+    survivorId?: number | null;
+    /** personId → birth year, used to derive the annuity start age for exclusion-ratio lookups */
+    personBirthYears?: Map<number, number>;
+  }
 ): {
   totalFixedIncome: number;
   ssIncome: number;
@@ -102,40 +107,39 @@ export function computeYearIncome(
   let annuityTaxablePortion = 0;
   let otherIncome = 0;
 
-  // --- Survivor SS logic ---
-  let ssStreams: IncomeStreamState[] = streams.filter(s => s.type === 'ss');
-  let nonSsStreams: IncomeStreamState[] = streams.filter(s => s.type !== 'ss');
-
-  // Only consider streams for alive persons
-  if (opts?.alivePersonIds) {
-    ssStreams = ssStreams.filter(s => s.personId == null || opts.alivePersonIds!.includes(s.personId));
-    nonSsStreams = nonSsStreams.filter(s => s.personId == null || opts.alivePersonIds!.includes(s.personId));
-  }
-
-  // For couple: after first death, only highest SS benefit continues
-
-  let ssPayments: number[] = [];
-  ssStreams.forEach(s => {
-    if (year < s.startYear) return;
-    if (s.endYear !== null && year > s.endYear) return;
+  // --- SS income with survivor logic ---
+  // Benefits are computed for ALL SS streams, including those owned by
+  // deceased persons: after the first death the household receives the HIGHER
+  // of the survivor's own benefit and the deceased's benefit (not the sum of
+  // both, and not the survivor's alone).
+  const aliveIds = opts?.alivePersonIds;
+  let survivorSsTotal = 0;
+  let deceasedSsTotal = 0;
+  for (const s of streams) {
+    if (s.type !== 'ss') continue;
+    if (year < s.startYear) continue;
+    if (s.endYear !== null && year > s.endYear) continue;
     const tStart = s.startYear - currentYear;
     const startJ = inflationIndex[tStart] ?? 1;
     const currentJ = inflationIndex[t] ?? 1;
     const payment = ssBenefit(s.amount, currentJ, startJ, ssColaEffectiveness);
-    ssPayments.push(payment);
-  });
-
-  if (opts?.survivorId && ssPayments.length > 1) {
-    // Only survivor gets highest SS benefit
-    const maxPayment = Math.max(...ssPayments);
-    totalFixedIncome += maxPayment;
-    ssIncome += maxPayment * ssTaxableFraction;
-  } else {
-    // Before first death, sum all active SS
-    for (const payment of ssPayments) {
-      totalFixedIncome += payment;
-      ssIncome += payment * ssTaxableFraction;
+    const ownerAlive = s.personId == null || !aliveIds || aliveIds.includes(s.personId);
+    if (ownerAlive) {
+      survivorSsTotal += payment;
+    } else {
+      deceasedSsTotal += payment;
     }
+  }
+
+  if (opts?.survivorId) {
+    // Exactly one person remains: household keeps the higher of the two benefits.
+    const householdSs = Math.max(survivorSsTotal, deceasedSsTotal);
+    totalFixedIncome += householdSs;
+    ssIncome += householdSs * ssTaxableFraction;
+  } else {
+    // Before first death (or single-person household): sum all active SS benefits.
+    totalFixedIncome += survivorSsTotal;
+    ssIncome += survivorSsTotal * ssTaxableFraction;
   }
 
   // Process non-SS streams. Annuities can continue for the surviving spouse
@@ -177,10 +181,16 @@ export function computeYearIncome(
         if (s.annuityType === 'qualified') {
           annuityTaxablePortion += payment; // fully taxable
         } else if (s.annuityType === 'non_qualified') {
+          // Derive the age at annuity start from the owner's birth year so the
+          // IRS Pub 939 Table V expected-return multiple matches the real age.
+          // Falls back to age 0 (table clamps to the age-55 multiple) when the
+          // owner has no known birth date.
           let ageAtStart = 0;
           if (s.annuityExpectedReturn == null && s.personId != null) {
-            // Find person birth year
-            // (Omitted: see original for details)
+            const birthYear = opts?.personBirthYears?.get(s.personId);
+            if (birthYear != null) {
+              ageAtStart = s.startYear - birthYear;
+            }
           }
           const exclusion = nonQualifiedExclusion(
             payment,
