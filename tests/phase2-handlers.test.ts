@@ -164,6 +164,64 @@ describe('Person handlers', () => {
     expect(person.slot).toBe(2);
     expect(person.birth_date).toBe('1982-06-01');
   });
+
+  it('should delete a person and cascade their accounts and income streams', () => {
+    const { scenarioId, personId } = createTestScenario(db);
+    const p2Id = invokeHandler('person:upsert', { scenario_id: scenarioId, slot: 2 });
+
+    invokeHandler('account:upsert', { person_id: p2Id, scenario_id: scenarioId, account_type: '401k' });
+    invokeHandler('income_stream:upsert', { scenario_id: scenarioId, person_id: p2Id, type: 'social_security' });
+    invokeHandler('budget_item:upsert', { scenario_id: scenarioId, category: 'essentials' });
+
+    invokeHandler('person:delete', scenarioId, 2);
+
+    // Person, their accounts, and their income streams are gone …
+    expect(db.prepare('SELECT COUNT(*) as c FROM persons WHERE id = ?').get(p2Id)).toEqual({ c: 0 });
+    expect(db.prepare('SELECT COUNT(*) as c FROM accounts WHERE person_id = ?').get(p2Id)).toEqual({ c: 0 });
+    expect(db.prepare('SELECT COUNT(*) as c FROM income_streams WHERE person_id = ?').get(p2Id)).toEqual({ c: 0 });
+    // … while scenario-level records and the other person survive.
+    expect(db.prepare('SELECT COUNT(*) as c FROM persons WHERE id = ?').get(personId)).toEqual({ c: 1 });
+    expect(db.prepare('SELECT COUNT(*) as c FROM budget_items WHERE scenario_id = ?').get(scenarioId)).toEqual({ c: 1 });
+  });
+
+  it('should clear a survivor contribution target pointing at deleted accounts', () => {
+    const { scenarioId, personId } = createTestScenario(db);
+    const p2Id = invokeHandler('person:upsert', { scenario_id: scenarioId, slot: 2 });
+    const p2Account = invokeHandler('account:upsert', { person_id: p2Id, scenario_id: scenarioId, account_type: '401k' });
+
+    // P1 routes 401k contributions into P2's account.
+    invokeHandler('person:upsert', { scenario_id: scenarioId, slot: 1, contrib_target_account_id: p2Account });
+
+    invokeHandler('person:delete', scenarioId, 2);
+
+    // The dangling target must be cleared — otherwise the engine silently
+    // drops P1's contributions (contributions.ts only credits existing accounts).
+    const p1 = db
+      .prepare('SELECT contrib_target_account_id FROM persons WHERE id = ?')
+      .get(personId) as { contrib_target_account_id: number | null };
+    expect(p1.contrib_target_account_id).toBeNull();
+  });
+
+  it('should leave an intact contribution target untouched', () => {
+    const { scenarioId, personId } = createTestScenario(db);
+    const p2Id = invokeHandler('person:upsert', { scenario_id: scenarioId, slot: 2 });
+    const ownAccount = invokeHandler('account:upsert', { person_id: personId, scenario_id: scenarioId, account_type: '401k' });
+    invokeHandler('account:upsert', { person_id: p2Id, scenario_id: scenarioId, account_type: 'ira' });
+
+    invokeHandler('person:upsert', { scenario_id: scenarioId, slot: 1, contrib_target_account_id: ownAccount });
+    invokeHandler('person:delete', scenarioId, 2);
+
+    const p1 = db
+      .prepare('SELECT contrib_target_account_id FROM persons WHERE id = ?')
+      .get(personId) as { contrib_target_account_id: number | null };
+    expect(p1.contrib_target_account_id).toBe(ownAccount);
+  });
+
+  it('should be a no-op for a nonexistent person', () => {
+    const { scenarioId, personId } = createTestScenario(db);
+    expect(() => invokeHandler('person:delete', scenarioId, 99)).not.toThrow();
+    expect(db.prepare('SELECT COUNT(*) as c FROM persons WHERE id = ?').get(personId)).toEqual({ c: 1 });
+  });
 });
 
 // ---------------------------------------------------------------------------

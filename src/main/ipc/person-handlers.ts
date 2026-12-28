@@ -68,6 +68,34 @@ export function registerPersonHandlers(): void {
   // streams. Used when switching a couple household back to Single.
   ipcMain.handle('person:delete', (_event, scenarioId: number, slot: number) => {
     const db = getDb();
-    db.prepare('DELETE FROM persons WHERE scenario_id = ? AND slot = ?').run(scenarioId, slot);
+
+    const deletePerson = db.transaction(() => {
+      const person = db
+        .prepare('SELECT id FROM persons WHERE scenario_id = ? AND slot = ?')
+        .get(scenarioId, slot) as { id: number } | undefined;
+      if (!person) return;
+
+      // These accounts go with the person via the FK cascade.
+      const accountIds = (db
+        .prepare('SELECT id FROM accounts WHERE person_id = ?')
+        .all(person.id) as { id: number }[]).map(a => a.id);
+
+      db.prepare('DELETE FROM persons WHERE id = ?').run(person.id);
+
+      // Clear dangling contribution targets. contrib_target_account_id has
+      // no FK constraint, and the engine silently drops 401k contributions
+      // whose target account no longer exists (see contributions.ts), so a
+      // survivor pointing at one of the removed accounts would otherwise
+      // lose contributions with no error.
+      if (accountIds.length > 0) {
+        const placeholders = accountIds.map(() => '?').join(', ');
+        db
+          .prepare(`UPDATE persons SET contrib_target_account_id = NULL
+                    WHERE contrib_target_account_id IN (${placeholders})`)
+          .run(...accountIds);
+      }
+    });
+
+    deletePerson();
   });
 }
