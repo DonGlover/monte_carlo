@@ -33,17 +33,16 @@ npm run make
 
 ## 6. Troubleshooting
 - If you see thousands of untracked files, ensure your `.gitignore` matches the project template.
-- If you have issues with native modules (e.g., `better-sqlite3`), rebuild against Electron's Node ABI (not the system Node):
-  ```
-  npx @electron/rebuild
-  ```
-  Do **not** use `npm rebuild` — it targets the wrong ABI and will not fix the issue.
+- **Native module / ABI issues (`better-sqlite3`):** `better-sqlite3` is a native addon and one compiled binary matches only one Node ABI, but the app (Electron) and the tests (system Node) need different ABIs. This is handled automatically: the `pretest`/`preaudit` hooks rebuild for system Node and the `prestart` hook rebuilds for Electron (`scripts/ensure-native.js`, state tracked in `node_modules/.better-sqlite3-built-for`). You should never need to rebuild manually. If you ever do, use:
+  - for the app: `npx @electron/rebuild -f -w better-sqlite3` (or `node scripts/ensure-native.js electron`)
+  - for the tests: `npm rebuild better-sqlite3` (or `node scripts/ensure-native.js node`)
+  If the marker file and reality ever diverge (e.g. after `npm run make`, which rebuilds natively itself), just run the appropriate command above.
 - **Historical engine returns no results / app launches with empty data:** the historical seed may not have run. Delete `%APPDATA%\monte_carlo\monte-carlo.db` and relaunch — the app will recreate and reseed the database from scratch.
 
 ## 7. Additional Notes
 - **Database initialization is fully automatic.** On first launch, the app creates the SQLite database at `%APPDATA%\monte_carlo\monte-carlo.db`, runs all schema migrations, and seeds the Damodaran historical returns dataset (1928–2024, 97 rows). No manual setup step is required. Migrations are tracked in a `_migrations` table inside the DB and are skipped on subsequent launches if already applied.
-- **Inspecting the database manually:** use a SQLite GUI such as [DB Browser for SQLite](https://sqlitebrowser.org/) pointed at `%APPDATA%\monte_carlo\monte-carlo.db`. Do not use `node` to run scripts against the DB — `better-sqlite3` is compiled against Electron's Node ABI and will fail under the system Node.
-- The repo contains both `forge.config.js` and `forge.config.ts`. The `.js` file takes priority and is the one that is actually used by Electron Forge. If you need to change the Forge configuration, edit `forge.config.js` — changes to the `.ts` file are silently ignored.
+- **Inspecting the database manually:** use a SQLite GUI such as [DB Browser for SQLite](https://sqlitebrowser.org/) pointed at `%APPDATA%\monte_carlo\monte-carlo.db`. Avoid ad-hoc `node` scripts against the DB — the `better-sqlite3` ABI must match whatever runtime last ran the `ensure-native` hook (see Troubleshooting above).
+- Forge configuration lives in `forge.config.js` (the former duplicate `forge.config.ts` was removed — `.js` was always the file Electron Forge actually used).
 - For Windows installer, see the packaging section in the implementation plan.
 
 ---

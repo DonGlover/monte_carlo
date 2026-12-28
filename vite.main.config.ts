@@ -9,7 +9,7 @@ export default defineConfig({
     sourcemap: true,
     minify: false,
     rollupOptions: {
-      external: ['electron', 'better-sqlite3', 'sqlite3', 'sqlite'],
+      external: ['electron', 'better-sqlite3'],
     },
   },
 });

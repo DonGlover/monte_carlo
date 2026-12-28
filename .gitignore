@@ -14,6 +14,9 @@ out/
 .DS_Store
 Thumbs.db
 
+# Local tooling
+.claude/
+
 # Vite/Electron Forge
 build/
 *.tsbuildinfo
