@@ -162,6 +162,8 @@ export interface StockLot {
   withholding_pct: number | null;
   sell_on_vest: number;
   loss_carryforward: number | null;
+  /** Explicit capital-gains term; null = derive from holding period. */
+  term: 'Long' | 'Short' | null;
   sort_order: number;
 }
 

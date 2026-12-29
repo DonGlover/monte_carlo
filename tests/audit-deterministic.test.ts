@@ -35,8 +35,12 @@ function buildAuditSimParams(): SimParams {
     inflation_mean: { value: 0.035, note: null },
     inflation_stddev: { value: 0.015, note: null },
     healthcare_inflation_rate: { value: 0.065, note: null },
-    healthcare_premium: { value: 18470.4, note: null },
-    ss_cola_effectiveness: { value: 0.75, note: null },
+    // Sheet B115 "Healthcare inflation premium" = 2.5% (premium over CPI on the
+    // Historical tab). The engine does not consume this param (healthcare
+    // inflates at healthcare_inflation_rate alone in both sources) — kept at
+    // the sheet value so the fixture cannot drift into nonsense again.
+    healthcare_premium: { value: 0.025, note: null },
+    ss_cola_effectiveness: { value: 0.85, note: null },  // sheet B88
     effective_income_tax_rate: { value: 0.16, note: null },
     spending_flexibility_pct: { value: 0.15, note: null },
     healthcare_premium_vs_cpi: { value: 0.025, note: null },
@@ -53,8 +57,8 @@ function buildAuditSimParams(): SimParams {
     annuity_taxable_fraction: 1.0,
     capital_gains_rate: 0.15,
     state_income_tax_rate: 0.0,
-    spending_phasedown_year: null,
-    spending_phasedown_pct: 0,
+    spending_phasedown_year: 2038,  // sheet B109 (outside the 2026-2033 audit window)
+    spending_phasedown_pct: 0.15,   // sheet B110
     // null → engine falls back to earliest retirement year (2028), which is
     // what the spreadsheet baseline assumes.
     spending_start_year: null,
@@ -104,7 +108,7 @@ function buildAuditInput(): SimulationInput {
         slot: 2,
         birthDate: '1960-09-01',
         retirementYear: 2028,
-        planThroughYear: 2051,
+        planThroughYear: 2050,  // sheet B13 — P2's horizon ends one year before P1's
         grossSalary: 40500,
         annualRaisePct: 0.03,
         glidePathYear: null,
@@ -143,7 +147,7 @@ function buildAuditInput(): SimulationInput {
         startYear: 2028,
         endYear: null,
         hasCola: true,
-        colaEffectiveness: 0.75,
+        colaEffectiveness: 0.85,
         survivorPct: null,
         annuityType: null,
         annuityCostBasis: null,
@@ -159,7 +163,7 @@ function buildAuditInput(): SimulationInput {
         startYear: 2028,
         endYear: null,
         hasCola: true,
-        colaEffectiveness: 0.75,
+        colaEffectiveness: 0.85,
         survivorPct: null,
         annuityType: null,
         annuityCostBasis: null,
@@ -198,17 +202,40 @@ function buildAuditInput(): SimulationInput {
         annuityExpectedReturn: null,
         annuityBasisRecovered: 0,
       },
+      // Sheet models TWO annuity streams (P1 $56,839 + P2 $26,043, both from
+      // 2031, no inflation adjustment) rather than one combined $82,882 —
+      // identical income within the audit window, but the split matters for
+      // survivor behavior after P2's horizon ends in 2051. The sheet's
+      // annuity input carries survivor = 1 (100% continuation); its Z-column
+      // formula has no death check at all, so the engine (which honors
+      // survivorPct) is the more faithful reading of the intent.
       {
         id: 401,
         personId: 1,
         type: 'annuity',
-        label: 'Annuity',
-        amount: 82882,
+        label: 'P1 Annuity',
+        amount: 56839,
         startYear: 2031,
         endYear: null,
         hasCola: false,
         colaEffectiveness: 1,
-        survivorPct: null,
+        survivorPct: 1,
+        annuityType: 'qualified',
+        annuityCostBasis: null,
+        annuityExpectedReturn: null,
+        annuityBasisRecovered: 0,
+      },
+      {
+        id: 402,
+        personId: 2,
+        type: 'annuity',
+        label: 'P2 Annuity',
+        amount: 26043,
+        startYear: 2031,
+        endYear: null,
+        hasCola: false,
+        colaEffectiveness: 1,
+        survivorPct: 1,
         annuityType: 'qualified',
         annuityCostBasis: null,
         annuityExpectedReturn: null,
@@ -282,12 +309,12 @@ function findYear(snapshots: YearSnapshot[], year: number): YearSnapshot {
 
 function expectDollar(actual: number, expected: number, label?: string): void {
   const diff = Math.abs(actual - expected);
-  expect(diff).toBeLessThanOrEqual(DOLLAR_TOLERANCE);
+  expect(diff, `${label ?? 'dollar'} — actual=${actual}, expected=${expected}`).toBeLessThanOrEqual(DOLLAR_TOLERANCE);
 }
 
 function expectRate(actual: number, expected: number, label?: string): void {
   const diff = Math.abs(actual - expected);
-  expect(diff).toBeLessThanOrEqual(RATE_TOLERANCE);
+  expect(diff, `${label ?? 'rate'} — actual=${actual}, expected=${expected}`).toBeLessThanOrEqual(RATE_TOLERANCE);
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -350,9 +377,11 @@ describe('Audit deterministic single-run baseline', () => {
       // Engine: the inflation-indexed standard deduction ($35,500 × J) is
       // applied to the guaranteed-income base, so the $15,040 pension is
       // fully sheltered → guaranteedTax = $0 → bucket = $15,040.
-      // NOTE: the spreadsheet's step-4 notes expect ~$12,633.60 here (pension
-      // taxed at 16% with no deduction). The engine baseline is preserved;
-      // flagged for verification against MonteCarlo.xlsx.
+      // VERIFIED against MonteCarlo.xlsx (Dec 2026 reconciliation): the
+      // sheet's cached path shows 2026 tax = $0.00 and cash = $15,040.00 —
+      // identical. The old note here predicted ~$12,633.60 (pension taxed at
+      // 16% with no deduction); that expectation never matched the sheet's
+      // own AO formula (which indexes the deduction) and was removed.
       expectDollar(y2026.guaranteedTax!, 0, 'guaranteed tax 2026 (deduction shelters pension)');
       expectDollar(y2026.cashReserve, 15040, 'cash bucket 2026');
     });
@@ -549,14 +578,14 @@ describe('Audit deterministic single-run baseline', () => {
       expectRate(y2029.inflationIndex, 1.117838, 'inflation index 2029');
     });
 
-    it('SS COLA applies the 0.75 exponent to the J ratio (2029 total income = $157,775.45)', () => {
-      // P1 SS: $50,645 × (J[2029]/J[2028])^0.75 = $50,645 × 1.011483^0.75 ≈ $51,080.53
-      // P2 SS: $31,385 × same factor                              ≈ $31,654.91
+    it('SS COLA applies the 0.85 exponent to the J ratio (2029 total income = $157,869.97)', () => {
+      // P1 SS: $50,645 × (J[2029]/J[2028])^0.85 = $50,645 × 1.011483^0.85 ≈ $51,138.88
+      // P2 SS: $31,385 × same factor                              ≈ $31,691.06
       // Pension (no COLA): $15,040; additional income: $60,000
-      // Total ≈ $157,775.44 — engine: $157,775.45.
-      // This discriminates: with exponent 1.0 instead of 0.75 the total would
+      // Total ≈ $157,869.94 — engine: $157,869.97.
+      // This discriminates: with exponent 1.0 instead of 0.85 the total would
       // be ≈ $158,011.95, far outside the ±$1 tolerance.
-      expectDollar(y2029.totalIncome, 157775.45, 'total fixed income 2029');
+      expectDollar(y2029.totalIncome, 157869.97, 'total fixed income 2029');
     });
 
     it('has correct portfolio end: $740,351.33', () => {
@@ -600,41 +629,50 @@ describe('Audit deterministic single-run baseline', () => {
       y2031 = findYear(snapshots, 2031);
     });
 
-    it('has correct total fixed income with annuity: ~$184,374.73', () => {
-      // Large jump from annuity activation ($82,882 flat nominal)
-      // Engine computes: SS + pension + annuity with SS COLA adjustments
-      expectDollar(y2031.totalIncome, 184374.73, 'total fixed income 2031');
+    it('has correct total fixed income with annuity: $184,982.17', () => {
+      // Large jump from annuity activation (P1 $56,839 + P2 $26,043 = $82,882
+      // flat nominal). SS (COLA'd to J[2031], factor = 1.072527^0.85 ≈ 1.061321):
+      //   ($50,645 + $31,385) × 1.061321 ≈ $87,060.16
+      // Pension: $15,040. Total ≈ $184,982.16 — engine: $184,982.17.
+      expectDollar(y2031.totalIncome, 184982.17, 'total fixed income 2031');
     });
 
-    it('tax jumps with annuity activation: $20,692.59 (annuity at 100% taxable fraction)', () => {
+    it('tax jumps with annuity activation: $20,775.20 (annuities at 100% taxable fraction)', () => {
       // Reconciliation:
-      //   SS (COLA'd to J[2031], factor ≈ 1.0539178):
-      //     ($50,645 + $31,385) × 1.0539178 × 0.85 ≈ $73,484.95
+      //   SS (COLA'd to J[2031], factor ≈ 1.061321):
+      //     ($50,645 + $31,385) × 1.061321 × 0.85 ≈ $74,001.14
       //   Pension: $15,040
-      //   Annuity (starts 2031, 100% taxable): $82,882
+      //   Annuities (start 2031, 100% taxable): $82,882
       //   No RMD yet (P1 age 72, P2 age 71 under the year−birth-year age
       //   convention used by the engine)
-      //   Gross base ≈ $171,406.95
-      //   Deduction: $35,500 × J[2031] (1.1853002) ≈ $42,078.16
-      //   Net ≈ $129,328.79 × 16% ≈ $20,692.61 — engine: $20,692.59
-      expectDollar(y2031.guaranteedTax!, 20692.59, 'tax on guaranteed income 2031');
+      //   Gross base ≈ $171,923.14
+      //   Deduction: $35,500 × J[2031] (1.185300) ≈ $42,078.16
+      //   Net ≈ $129,844.98 × 16% ≈ $20,775.20 — engine: $20,775.20
+      expectDollar(y2031.guaranteedTax!, 20775.20, 'tax on guaranteed income 2031');
     });
 
-    it('has growing cash bucket from annuity income surplus: $47,614.82', () => {
-      expectDollar(y2031.cashReserve, 47614.82, 'cash bucket 2031');
+    it('has growing cash bucket from annuity income surplus: $48,653.42', () => {
+      // cash = prior × 1.02 + (income − spending − tax). The fixture's SS COLA
+      // alignment (0.75 → 0.85, sheet B88) lifts 2029-2031 SS income and
+      // compounds through the cash chain.
+      expectDollar(y2031.cashReserve, 48653.42, 'cash bucket 2031');
     });
   });
 
   // =========================================================================
   // 2033 RMD verification — most formula-intensive year
   //
-  // NOTE on "first RMD year": the spreadsheet labels 2033 as the first RMD
-  // year, but the engine's age convention (calendar year − birth year) makes
-  // P1 (b. 1959) age 73 already in 2032 and P2 (b. 1960) age 73 in 2033, so
-  // the engine starts P1's RMDs in 2032. The 2032 snapshot's tax figure
-  // ($20,904.42 vs $20,745.68 without RMD) is consistent with a small P1-only
-  // RMD that year. Baseline values below are engine-consistent; verify the
-  // age convention against MonteCarlo.xlsx before changing it.
+  // NOTE on "first RMD year" (RESOLVED, Dec 2026 reconciliation): the sheet's
+  // cached path shows RMD = $0 in 2032 and $17,531.42 in 2033 because it uses
+  // a start-of-year age convention. The engine uses attained age
+  // (calendar year − birth year, the IRS rule): P1 (b. 1959) attains 73
+  // during 2032, so the engine starts P1's RMDs in 2032 — IRS-correct, the
+  // sheet is one year late. The engine also computes RMDs on START-OF-YEAR
+  // (prior December 31) balances per IRS Pub 590-B (it previously used
+  // post-return balances), and reinvests the FULL RMD proceeds into the
+  // taxable account — the RMD tax is charged exactly once, via the AO
+  // guaranteed-income base. (The sheet instead lets RMD proceeds leak
+  // entirely: its cached wealth identity loses exactly −RMD per RMD year.)
   // =========================================================================
   describe('2033 RMD verification', () => {
     let y2033: YearSnapshot;
@@ -648,28 +686,30 @@ describe('Audit deterministic single-run baseline', () => {
       expect(y2033.age).toBeGreaterThanOrEqual(73);
     });
 
-    it('RMD is included in the 2033 tax base: engine tax $23,296.44', () => {
+    it('RMD is included in the 2033 tax base: engine tax $23,292.80', () => {
       // RMDs are not in the snapshot, but they ARE in the guaranteed-income
       // tax base, so the asserted tax figure pins them down:
-      //   tax = (SS×0.85 + pension + annuity + RMD − 35,500×J[2033]) × 16%
-      //   SS (COLA'd): ($50,645 + $31,385) × (J[2033]/J[2028])^0.75 × 0.85
-      //              ≈ $91,316.43 × 0.85 ≈ $77,618.97
-      //   $23,296.44 = ($77,618.97 + $15,040 + $82,882 + RMD − $45,263.60) × 0.16
-      //   → implied RMD ≈ $15,325 (both owners ≥ RMD age by 2033)
-      // The engine uses IRS Uniform Lifetime Table divisors (26.5 at 73,
-      // 25.5 at 74) — NOT the spreadsheet's approximation
-      // MAX(52.7 − 0.365×age, 2) (26.055 at 73), which would predict a lower
-      // RMD (~$14,426 on the old test's assumed balance). Flagged for
-      // verification against MonteCarlo.xlsx.
-      expectDollar(y2033.guaranteedTax!, 23296.44, 'tax on guaranteed income 2033');
+      //   tax = (SS×0.85 + pension + annuities + RMD − 35,500×J[2033]) × 16%
+      //   SS (COLA'd at 0.85): ($50,645 + $31,385) × (J[2033]/J[2028])^0.85
+      //              ≈ $92,632.13 × 0.85 ≈ $78,737.31
+      //   J[2033] ≈ 1.275031 → deduction ≈ $45,263.60
+      //   $23,292.80 = ($78,737.31 + $15,040 + $82,882 + RMD − $45,263.60) × 0.16
+      //   → implied RMD ≈ $14,184
+      // Cross-check against the TD chain (start-of-year balances per IRS Pub
+      // 590-B; P1 age 74, P2 age 73; IRS Uniform Lifetime Table divisors
+      // 25.5 / 26.5): RMD ≈ $25,963/25.5 + $348,834/26.5 ≈ $1,018 + $13,164
+      // ≈ $14,182 ✓. The sheet uses MAX(52.7 − 0.365×age, 2) (26.055 at 73)
+      // on COMBINED balances and starts a year later (2033 RMD = $17,531.42
+      // in its cached path) — the engine's IRS-correct figures are kept.
+      expectDollar(y2033.guaranteedTax!, 23292.80, 'tax on guaranteed income 2033');
     });
 
-    it('has correct portfolio end: $931,277.45', () => {
-      expectDollar(y2033.portfolioBalance, 931277.45, 'portfolio end 2033');
+    it('has correct portfolio end: $933,901.16', () => {
+      expectDollar(y2033.portfolioBalance, 933901.16, 'portfolio end 2033');
     });
 
-    it('has correct cash bucket: $79,879.64', () => {
-      expectDollar(y2033.cashReserve, 79879.64, 'cash bucket 2033');
+    it('has correct cash bucket: $83,027.25', () => {
+      expectDollar(y2033.cashReserve, 83027.25, 'cash bucket 2033');
     });
   });
 
@@ -821,7 +861,21 @@ describe('Audit stress scenarios', () => {
 
     expect(y2026.portfolioGap).toBe(0);
     expect(y2026.guaranteedTax ?? 0).toBeGreaterThan(0);
-    expect(y2026.portfolioBalance).toBeLessThan(300000);
+
+    // The RMD is provable two ways (returns are 0, so the year is clean):
+    // 1) Tax flows through the AO base: RMD = 300,000 / 24.6 (age 75, IRS
+    //    Uniform Lifetime Table) = $12,195.12, so tax is higher than a
+    //    no-RMD counterfactual by exactly 12,195.12 × 16% = $1,951.22.
+    // 2) Wealth is conserved: the FULL proceeds move 401k → taxable, so the
+    //    portfolio total is unchanged vs the counterfactual (the RMD tax is
+    //    paid out of the cash reserve, not the portfolio).
+    const noRmdInput = cloneInput(input);
+    noRmdInput.persons[0].rmdStartAge = 99;
+    const noRmd2026 = findYear(runDeterministicTrial(noRmdInput, seq).snapshots, 2026);
+
+    expectDollar(y2026.guaranteedTax! - noRmd2026.guaranteedTax!, 1951.22, 'RMD tax delta 2026');
+    expectDollar(y2026.portfolioBalance, 300000, 'portfolio preserved under full-proceeds RMD routing');
+    expectDollar(y2026.portfolioBalance - noRmd2026.portfolioBalance, 0, 'RMD does not shrink the portfolio');
   });
 
   it('Scenario D: single household carries only P1 horizon and income streams', () => {

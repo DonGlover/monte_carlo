@@ -26,7 +26,7 @@ export interface WithdrawalResult {
   totalWithdrawn: number;
   taxableIncome: number;       // ordinary income from tax-deferred withdrawals
   taxableGains: number;        // capital gains from taxable account withdrawals
-  afterTaxRmd: number;         // after-tax RMD proceeds → reinvested into taxable account
+  rmdProceeds: number;         // full RMD proceeds → reinvested into the taxable account
   depleted: boolean;
 }
 
@@ -35,6 +35,13 @@ export interface WithdrawalResult {
  *
  * Order: taxable → tax-deferred (with RMD floor) → Roth.
  * Within each group, sort_order ascending — drain each fully before next.
+ *
+ * @param rmdOverride  Total RMD for the year, precomputed by the caller on
+ *   START-OF-YEAR (prior December 31) balances per IRS Pub 590-B. Production
+ *   callers always pass this; when omitted, the RMD is computed from the
+ *   current (post-return) balances instead, which is only appropriate for
+ *   standalone use — the engine's trial loop passes the override so the tax
+ *   base and the withdrawal floor agree on one figure.
  */
 export function executeWithdrawals(
   accounts: AccountState[],
@@ -43,12 +50,13 @@ export function executeWithdrawals(
   capitalGainsRate: number,
   personRmdStartAges: Map<number, number>,  // personId → rmd start age
   personAges: Map<number, number>,  // personId → age this year
+  rmdOverride?: number,
 ): WithdrawalResult {
   let remainingGap = portfolioGap;
   let totalWithdrawn = 0;
   let taxableIncome = 0;
   let taxableGains = 0;
-  let afterTaxRmd = 0;
+  let rmdProceeds = 0;
 
   // Deep copy accounts so we can mutate balances
   const accts = accounts.map(a => ({ ...a }));
@@ -81,29 +89,33 @@ export function executeWithdrawals(
     .filter(a => a.accountType === '401k' || a.accountType === 'ira')
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  // Calculate total RMD across all tax-deferred accounts
-  let totalRmd = 0;
-  for (const acct of taxDeferredAccts) {
-    const age = personAges.get(acct.personId) ?? 0;
-    const rmdStartAge = personRmdStartAges.get(acct.personId) ?? 73;
-    if (age >= rmdStartAge) {
-      totalRmd += accountRmd(acct.balance, age);
+  // Total RMD: caller-provided override (start-of-year basis, IRS Pub 590-B)
+  // when available; otherwise computed from current balances (standalone use).
+  let totalRmd = rmdOverride ?? 0;
+  if (rmdOverride === undefined) {
+    for (const acct of taxDeferredAccts) {
+      const age = personAges.get(acct.personId) ?? 0;
+      const rmdStartAge = personRmdStartAges.get(acct.personId) ?? 73;
+      if (age >= rmdStartAge) {
+        totalRmd += accountRmd(acct.balance, age);
+      }
     }
   }
 
-  // Per spreadsheet: TD target = RMD + gross-up for remaining gap (ADDITIVE).
-  // The RMD withdrawal itself does NOT go to a cash reserve — it simply leaves
-  // the portfolio. The net of any above-RMD withdrawal (after income tax)
-  // covers the remaining spending gap.
+  // TD target = RMD + gross-up for the remaining gap (ADDITIVE). The RMD
+  // proceeds are reinvested in full into the taxable account (see below);
+  // the net of any above-RMD withdrawal (after income tax) covers the
+  // remaining spending gap.
   //
-  // NOTE (review Dec 2026): RMDs may be taxed TWICE under the current design —
-  // once via the AO guaranteed-income tax base (the engine includes totalRmd in
-  // grossGuaranteedIncome, and that tax is charged against the cash reserve),
-  // and again via the (1 - effectiveTaxRate) haircut applied to the reinvested
-  // RMD proceeds below. This behavior matches the deterministic audit baseline,
-  // so it is preserved here; verify against MonteCarlo.xlsx and, if the
-  // spreadsheet taxes RMDs only once, remove ONE of the two mechanisms (and
-  // regenerate the audit baseline in the same change).
+  // RMD TAX ACCOUNTING (verified against MonteCarlo.xlsx, Dec 2026): the RMD
+  // is taxed exactly ONCE — via the guaranteed-income tax base (the engine
+  // includes totalRmd in grossGuaranteedIncome; that tax is charged against
+  // the cash reserve / portfolio gap). The full RMD proceeds therefore move
+  // tax-deferred → taxable with NO further haircut: that is the only
+  // wealth-conserving routing. (The spreadsheet instead lets RMD proceeds
+  // leak entirely — its cached path loses exactly −RMD of wealth per RMD
+  // year, verified 2033-2035 — and an earlier engine version compounded the
+  // error with a (1 − rate) haircut on top of the AO tax. Both are wrong.)
   const grossNeededFromTD = remainingGap > 0
     ? grossUpTaxDeferred(remainingGap, effectiveTaxRate)
     : 0;
@@ -123,8 +135,9 @@ export function executeWithdrawals(
 
   const actualTdWithdrawn = tdWithdrawalTarget - Math.max(tdRemaining, 0);
 
-  // The above-RMD net covers the spending gap. RMD itself leaves the portfolio with no
-  // further routing (its tax was already baked into the portfolio gap via AO).
+  // The above-RMD net covers the spending gap (its tax is withheld here via
+  // the gross-up). The RMD portion's tax was already charged via the AO
+  // guaranteed-income base, so its proceeds are reinvested in full.
   const actualRmd = Math.min(actualTdWithdrawn, totalRmd);
   const aboveRmdWithdrawn = actualTdWithdrawn - actualRmd;
   const netAboveRmd = aboveRmdWithdrawn * (1 - effectiveTaxRate);
@@ -134,11 +147,9 @@ export function executeWithdrawals(
     if (remainingGap < 0) remainingGap = 0;
   }
 
-  // After-tax RMD proceeds are reinvested into the taxable account (not cash reserve).
-  // The spreadsheet's AS (cash bucket) formula excludes RMDs from AB, confirming the
-  // proceeds flow to taxable reinvestment rather than the cash bucket.
-  // (See NOTE above — this haircut may double-count RMD tax already charged via AO.)
-  afterTaxRmd = actualRmd * (1 - effectiveTaxRate);
+  // Full RMD proceeds are reinvested into the taxable account (not the cash
+  // reserve) — wealth-conserving, since the RMD tax is paid via the AO base.
+  rmdProceeds = actualRmd;
 
   // ── Step 3: Roth accounts ──
   const rothAccts = accts
@@ -161,7 +172,7 @@ export function executeWithdrawals(
     totalWithdrawn,
     taxableIncome,
     taxableGains,
-    afterTaxRmd,
+    rmdProceeds,
     depleted: remainingGap > 0,
   };
 }

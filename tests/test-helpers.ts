@@ -99,6 +99,7 @@ const SCHEMA_SQL = `
     withholding_pct       REAL,
     sell_on_vest          INTEGER DEFAULT 0,
     loss_carryforward     REAL,
+    term                  TEXT,
     sort_order            INTEGER NOT NULL DEFAULT 0
   );
 

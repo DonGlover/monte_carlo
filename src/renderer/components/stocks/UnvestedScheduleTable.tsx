@@ -102,6 +102,7 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
               <th className="stock-table__th stock-table__th--right">Withhold %</th>
               <th className="stock-table__th stock-table__th--right">Net Cash</th>
               <th className="stock-table__th stock-table__th--center">Sell on Vest</th>
+              <th className="stock-table__th stock-table__th--right" title="Liquidation year — used when Sell on Vest is off">Sale Year</th>
               <th className="stock-table__th stock-table__th--action"></th>
             </tr>
           </thead>
@@ -176,6 +177,16 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
                       onChange={e => save(lot.id, 'sell_on_vest', e.target.checked ? 1 : 0)}
                     />
                   </td>
+                  <td className="stock-table__td stock-table__td--right">
+                    <div>
+                      <input type="number" defaultValue={lot.sale_year ?? ''} onBlur={numBlur(lot.id, 'sale_year', lot.sale_year)} className="stock-table__num-input stock-table__num-input--short" disabled={!!lot.sell_on_vest} title={lot.sell_on_vest ? 'Not used when selling on vest' : 'Deposit year for held shares (net of withholding, gain-free)'} />
+                      {getError(getFieldKey('sale_year', lot.id)) && (
+                        <div style={{ color: '#dc3545', fontSize: '9px', marginTop: '1px' }}>
+                          {getError(getFieldKey('sale_year', lot.id))}
+                        </div>
+                      )}
+                    </div>
+                  </td>
                   <td className="stock-table__td stock-table__td--action"><button className="stock-table__delete-btn" onClick={() => deleteLot(lot.id)}>✕</button></td>
                 </tr>
               );
@@ -187,7 +198,7 @@ export function UnvestedScheduleTable({ lots, scenarioId }: Props) {
               <td className="stock-table__totals-num">{totals.gross.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
               <td></td>
               <td className="stock-table__totals-num">{totals.netCash.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
-              <td colSpan={2}></td>
+              <td colSpan={3}></td>
             </tr>
           </tfoot>
         </table>

@@ -142,8 +142,9 @@ export function computeYearIncome(
     ssIncome += survivorSsTotal * ssTaxableFraction;
   }
 
-  // Process non-SS streams. Annuities can continue for the surviving spouse
-  // using survivorPct after the owner dies.
+  // Process non-SS streams. Annuities and pensions with a survivor benefit
+  // can continue for the surviving spouse using survivorPct after the owner
+  // dies; all other streams stop with the owner.
   const updatedStreams = streams.map(s => {
     const copy = { ...s };
     if (year < s.startYear) return copy;
@@ -152,13 +153,14 @@ export function computeYearIncome(
 
     const ownerAlive = s.personId == null || !opts?.alivePersonIds || opts.alivePersonIds.includes(s.personId);
 
-    // Non-annuity streams stop when the owner is no longer alive.
-    if (s.type !== 'annuity' && !ownerAlive) return copy;
-
-    // For annuities, apply survivor continuation if owner is deceased and there is a survivor.
+    // Survivor continuation applies to annuities and pensions (the UI exposes
+    // Survivor % for every stream type). A pension with survivorPct null/0
+    // stops with the owner; the spreadsheet's pension formulas ignore its
+    // survivor input entirely, so the engine is the more faithful reading.
+    const supportsSurvivor = s.type === 'annuity' || s.type === 'pension';
     let benefitMultiplier = 1;
-    if (s.type === 'annuity' && !ownerAlive) {
-      if (!opts?.survivorId) return copy;
+    if (!ownerAlive) {
+      if (!supportsSurvivor || !opts?.survivorId) return copy;
       const pct = s.survivorPct ?? 0;
       benefitMultiplier = Math.max(0, Math.min(1, pct));
       if (benefitMultiplier === 0) return copy;
@@ -171,7 +173,7 @@ export function computeYearIncome(
 
     switch (s.type) {
       case 'pension':
-        payment = pensionAnnuityBenefit(s.amount, currentJ, startJ, s.hasCola, s.colaEffectiveness);
+        payment = pensionAnnuityBenefit(s.amount, currentJ, startJ, s.hasCola, s.colaEffectiveness) * benefitMultiplier;
         totalFixedIncome += payment;
         pensionIncome += payment * pensionTaxableFraction;
         break;

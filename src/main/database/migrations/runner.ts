@@ -1,4 +1,5 @@
 import { getDb } from '../connection';
+import { refreshHistoricalData } from '../seed/historical-data';
 
 export function runMigrations(): void {
   const db = getDb();
@@ -18,6 +19,8 @@ export function runMigrations(): void {
   const migrations: Array<{ name: string; up: () => void }> = [
     { name: '001_initial_schema', up: initialSchema },
     { name: '002_person_rmd_start_age', up: addPersonRmdStartAge },
+    { name: '003_stock_lot_term', up: addStockLotTerm },
+    { name: '004_refresh_historical_data', up: refreshHistoricalSeries },
   ];
 
   for (const migration of migrations) {
@@ -182,4 +185,27 @@ function addPersonRmdStartAge(): void {
   db.exec(`
     ALTER TABLE persons ADD COLUMN rmd_start_age INTEGER;
   `);
+}
+
+/**
+ * 003: explicit capital-gains term ('Long'/'Short') on stock lots. The
+ * spreadsheet's Stock Schedule tab carries a per-lot Term column (free text);
+ * the engine honors explicit labels and derives the term from the holding
+ * period when blank (see rsu-deposits.ts). NULL = derive.
+ */
+function addStockLotTerm(): void {
+  const db = getDb();
+  db.exec(`
+    ALTER TABLE stock_lots ADD COLUMN term TEXT;
+  `);
+}
+
+/**
+ * 004: refresh the historical reference series to the Damodaran vintage in
+ * MonteCarlo.xlsx (Dec 2026 reconciliation). Databases seeded before this
+ * migration carried an older extract, and seedHistoricalData() no-ops when
+ * rows exist — so this force-refreshes. Reference data, no editing UI.
+ */
+function refreshHistoricalSeries(): void {
+  refreshHistoricalData();
 }

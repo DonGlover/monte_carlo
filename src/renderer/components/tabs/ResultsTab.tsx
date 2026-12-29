@@ -9,6 +9,7 @@ import type { SimulationRun, TrialResult } from '../../types/models';
 import { OutcomeDistributionChart } from '../results/OutcomeDistributionChart';
 import { FailureTimingChart } from '../results/FailureTimingChart';
 import { QuickInputsPanel } from '../results/QuickInputsPanel';
+import { parseBirthYear } from '../../utils/birth-year';
 import './ResultsTab.css';
 
 function formatCurrency(n: number): string {
@@ -334,7 +335,7 @@ export function ResultsTab() {
               trials={selectedTrials}
               currentYear={scenario.current_year}
               primaryBirthYear={scenario.persons[0].birth_date
-                ? new Date(scenario.persons[0].birth_date).getFullYear()
+                ? (parseBirthYear(scenario.persons[0].birth_date) ?? scenario.current_year - 65)
                 : scenario.current_year - 65}
             />
           )}

@@ -347,11 +347,15 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Employer match percentage must be between 0% and 100%',
   },
   contrib_employer_match_cap: {
+    // Salary FRACTION in storage (0.04 = 4% of salary, per the engine's
+    // match formula MIN(employeeContrib, salary × cap)); displayed in
+    // percentage points by PersonSection.
     min: 0,
-    warnMax: 100000,
-    format: 'currency',
-    description: 'Employer match cap must be >= $0',
-    warning: 'Match cap > $100k/year is unusual',
+    max: 100,
+    warnMax: 25,
+    format: 'percent',
+    description: 'Employer match cap must be between 0% and 100% of salary',
+    warning: 'Match cap above 25% of salary is unusual',
   },
   contrib_ira: {
     min: 0,

@@ -12,6 +12,7 @@ import { computeYearSpending } from './spending';
 import { executeWithdrawals, accountRmd } from './withdrawals';
 import { applyContributions } from './contributions';
 import { applyReturns, updateCashReserve, totalPortfolioBalance } from './portfolio';
+import { parseBirthYear } from './birth-year';
 import { createTaxEngine } from './tax-engine/factory';
 import type { TaxEngine } from './tax-engine/interface';
 
@@ -61,8 +62,10 @@ export function normalDraw(rng: () => number, mean: number, stddev: number): num
 // ── Helper: derive age from birth date and year ─────────────────────────
 
 export function ageInYear(birthDate: string, year: number): number {
-  const birth = new Date(birthDate);
-  return year - birth.getFullYear();
+  // parseBirthYear avoids the UTC-parse/local-getFullYear drift that would
+  // inflate ages by one for Jan-1 birth dates west of UTC (see birth-year.ts).
+  const birthYear = parseBirthYear(birthDate);
+  return birthYear === null ? NaN : year - birthYear;
 }
 
 // ── Helper: initialise account state from input ─────────────────────────
@@ -218,8 +221,8 @@ export function runTrialWithReturns(
   const personBirthYears = new Map<number, number>();
   for (const p of input.persons) {
     if (p.birthDate) {
-      const birthYear = new Date(p.birthDate).getFullYear();
-      if (!isNaN(birthYear)) personBirthYears.set(p.id, birthYear);
+      const birthYear = parseBirthYear(p.birthDate);
+      if (birthYear !== null) personBirthYears.set(p.id, birthYear);
     }
   }
 
@@ -238,6 +241,14 @@ export function runTrialWithReturns(
     if (input.householdType === 'Couple' && alivePersonIds.length === 1) {
       survivorId = alivePersonIds[0];
     }
+
+    // Snapshot START-OF-YEAR (= prior year-end) balances before any mutation.
+    // IRS Pub 590-B requires RMDs to be based on the prior December 31
+    // balance, so the RMD computation below reads from this snapshot rather
+    // than the post-return balances (review Dec 2026: the engine previously
+    // computed RMDs on post-return balances, diverging from the IRS rule).
+    const startOfYearBalances = new Map<number, number>();
+    for (const acct of accounts) startOfYearBalances.set(acct.id, acct.balance);
 
     // ── Step 1: Investment returns ──
     const defaultEquityAlloc = preRetirement
@@ -322,14 +333,18 @@ export function runTrialWithReturns(
     }
 
     // Pre-compute total RMD — included in the guaranteed income tax base (AO)
-    // matching the spreadsheet formula: tax on (SS + pension + annuity + RMD - stdDed)
+    // matching the spreadsheet formula: tax on (SS + pension + annuity + RMD - stdDed).
+    // Basis: START-OF-YEAR (prior year-end) balances per IRS Pub 590-B — the
+    // same figure is passed to executeWithdrawals as the RMD floor, so the tax
+    // base and the withdrawal floor can never disagree.
     let totalRmd = 0;
     for (const acct of accounts) {
       if (acct.accountType === '401k' || acct.accountType === 'ira') {
         const age = personAges.get(acct.personId) ?? 0;
         const rmdStartAge = personRmdStartAges.get(acct.personId) ?? 73;
-        if (age >= rmdStartAge && acct.balance > 0) {
-          totalRmd += accountRmd(acct.balance, age);
+        const startYrBalance = startOfYearBalances.get(acct.id) ?? 0;
+        if (age >= rmdStartAge && startYrBalance > 0) {
+          totalRmd += accountRmd(startYrBalance, age);
         }
       }
     }
@@ -381,21 +396,22 @@ export function runTrialWithReturns(
         params.capital_gains_rate,
         personRmdStartAges,
         personAges,
+        totalRmd,  // start-of-year basis — same figure as the AO tax base
       );
 
       accounts = withdrawalResult.accounts;
 
-      // After-tax RMD proceeds go to the taxable account (reinvestment).
-      // The spreadsheet's AS formula excludes RMD from AB — the money flows to
-      // taxable reinvestment, not the cash reserve.
-      if (withdrawalResult.afterTaxRmd > 0) {
+      // Full RMD proceeds go to the taxable account (reinvestment). The RMD
+      // tax is charged exactly once — via the AO guaranteed-income base above
+      // (cash reserve / gap) — so no haircut is applied to the proceeds.
+      if (withdrawalResult.rmdProceeds > 0) {
         const taxableAcct = accounts
           .filter(a => a.accountType === 'taxable')
           .sort((a, b) => a.sortOrder - b.sortOrder)[0];
         if (taxableAcct) {
-          taxableAcct.balance += withdrawalResult.afterTaxRmd;
+          taxableAcct.balance += withdrawalResult.rmdProceeds;
         } else {
-          cashReserve += withdrawalResult.afterTaxRmd;
+          cashReserve += withdrawalResult.rmdProceeds;
         }
       }
 
@@ -411,18 +427,19 @@ export function runTrialWithReturns(
         params.capital_gains_rate,
         personRmdStartAges,
         personAges,
+        totalRmd,
       );
       accounts = withdrawalResult.accounts;
 
-      // After-tax RMD proceeds go to the taxable account (reinvestment).
-      if (withdrawalResult.afterTaxRmd > 0) {
+      // Full RMD proceeds → taxable reinvestment (see gap-path comment).
+      if (withdrawalResult.rmdProceeds > 0) {
         const taxableAcct = accounts
           .filter(a => a.accountType === 'taxable')
           .sort((a, b) => a.sortOrder - b.sortOrder)[0];
         if (taxableAcct) {
-          taxableAcct.balance += withdrawalResult.afterTaxRmd;
+          taxableAcct.balance += withdrawalResult.rmdProceeds;
         } else {
-          cashReserve += withdrawalResult.afterTaxRmd;
+          cashReserve += withdrawalResult.rmdProceeds;
         }
       }
     }

@@ -22,7 +22,7 @@ export function registerStockLotHandlers(): void {
     const allowed = [
       'lot_type', 'acquisition_date', 'vest_date', 'shares',
       'cost_basis_per_share', 'assumed_price', 'sale_year',
-      'withholding_pct', 'sell_on_vest', 'loss_carryforward', 'sort_order',
+      'withholding_pct', 'sell_on_vest', 'loss_carryforward', 'term', 'sort_order',
     ];
 
     if (id) {
@@ -52,8 +52,8 @@ export function registerStockLotHandlers(): void {
         .prepare(`
           INSERT INTO stock_lots (scenario_id, lot_type, acquisition_date, vest_date, shares,
             cost_basis_per_share, assumed_price, sale_year, withholding_pct, sell_on_vest,
-            loss_carryforward, sort_order)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            loss_carryforward, term, sort_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
         .run(
           scenario_id,
@@ -68,6 +68,7 @@ export function registerStockLotHandlers(): void {
           // Use client-provided value instead of silently discarding it.
           parsed.data.sell_on_vest ? 1 : 0,
           parsed.data.loss_carryforward ?? null,
+          parsed.data.term ?? null,
           maxOrder.next,
         );
       return result.lastInsertRowid as number;

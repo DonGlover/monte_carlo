@@ -80,5 +80,7 @@ export const StockLotSchema = z.object({
   withholding_pct: z.number().optional(),
   sell_on_vest: z.boolean().optional(),
   loss_carryforward: z.number().optional(),
+  // Explicit capital-gains term; null/absent = derive from holding period.
+  term: z.union([z.literal('Long'), z.literal('Short')]).nullish(),
   sort_order: z.number().int().optional(),
 });

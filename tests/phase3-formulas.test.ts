@@ -288,8 +288,10 @@ describe('executeWithdrawals', () => {
     // RMD should force some withdrawal from tax-deferred even though taxable covers the gap
     // The gap is small, but RMD on $200k at age 75 (period 24.6) ≈ $8,130
     expect(result.accounts[1].balance).toBeLessThan(200000);
-    // afterTaxRmd > 0 — RMD after-tax proceeds are returned for taxable reinvestment
-    expect(result.afterTaxRmd).toBeGreaterThan(0);
+    // rmdProceeds > 0 — full RMD proceeds are returned for taxable reinvestment
+    // (the RMD tax is charged once via the AO guaranteed-income base, not via
+    // a haircut on the proceeds — see withdrawals.ts NOTE)
+    expect(result.rmdProceeds).toBeGreaterThan(0);
   });
 });
 

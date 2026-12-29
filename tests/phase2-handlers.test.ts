@@ -102,7 +102,7 @@ describe('Scenario handlers', () => {
     invokeHandler('account:upsert', { person_id: personId, scenario_id: id, account_type: '401k', balance: 50000 });
     invokeHandler('budget_item:upsert', { scenario_id: id, category: 'essentials' });
     invokeHandler('income_stream:upsert', { scenario_id: id, person_id: personId, type: 'social_security' });
-    invokeHandler('stock_lot:upsert', { scenario_id: id, lot_type: 'vested', shares: 100 });
+    invokeHandler('stock_lot:upsert', { scenario_id: id, lot_type: 'vested', shares: 100, term: 'Long' });
 
     // Add a fake simulation run (should NOT be copied)
     db.prepare(`INSERT INTO simulation_runs (scenario_id, ran_at, engine, trial_count, success_rate)
@@ -118,6 +118,7 @@ describe('Scenario handlers', () => {
     expect(dup.budgetItems).toHaveLength(1);
     expect(dup.incomeStreams).toHaveLength(1);
     expect(dup.stockLots).toHaveLength(1);
+    expect(dup.stockLots[0].term).toBe('Long');
 
     // Runs should NOT be copied
     const runs = db.prepare('SELECT COUNT(*) as c FROM simulation_runs WHERE scenario_id = ?').get(newId) as { c: number };
@@ -515,6 +516,21 @@ describe('Stock lot handlers', () => {
     const lot = db.prepare('SELECT * FROM stock_lots WHERE id = ?').get(id) as Record<string, unknown>;
     expect(lot.assumed_price).toBe(175);
     expect(lot.shares).toBe(150);
+  });
+
+  it('should store and clear an explicit term on a lot', () => {
+    const { scenarioId } = createTestScenario(db);
+    const id = invokeHandler('stock_lot:upsert', {
+      scenario_id: scenarioId, lot_type: 'vested', shares: 100, term: 'Short',
+    });
+
+    let lot = db.prepare('SELECT * FROM stock_lots WHERE id = ?').get(id) as Record<string, unknown>;
+    expect(lot.term).toBe('Short');
+
+    // Clearing the label (null) reverts the engine to deriving the term.
+    invokeHandler('stock_lot:upsert', { id, term: null });
+    lot = db.prepare('SELECT * FROM stock_lots WHERE id = ?').get(id) as Record<string, unknown>;
+    expect(lot.term).toBeNull();
   });
 
   it('should reorder stock lots', () => {

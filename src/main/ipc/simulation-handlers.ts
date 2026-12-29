@@ -7,6 +7,8 @@ import { runHistoricalSimulation, runSingleHistoricalTrial } from '../simulation
 import type { SimulationInput, PersonInput, AccountInput, IncomeStreamInput } from '../simulation/types';
 import type { SimParams, HistoricalDataRow } from '../../renderer/types/models';
 import { getIrsRmdStartAge } from '../simulation/rmd-table';
+import { parseBirthYear } from '../simulation/birth-year';
+import { computeRsuDepositsByYear } from '../simulation/rsu-deposits';
 
 /** Assemble SimulationInput from database records for a scenario. */
 function assembleSimInput(scenarioId: number): SimulationInput {
@@ -38,8 +40,11 @@ function assembleSimInput(scenarioId: number): SimulationInput {
     if (p.rmd_start_age != null) {
       rmdStartAge = p.rmd_start_age;
     } else if (p.birth_date) {
-      const birthYear = new Date(p.birth_date).getFullYear();
-      rmdStartAge = getIrsRmdStartAge(birthYear);
+      // parseBirthYear avoids the UTC-parse/local-getFullYear drift that
+      // would pick the wrong SECURE 2.0 age bracket for Jan-1 birth dates
+      // west of UTC (e.g. '1951-01-01' → 1950 → start age 72 instead of 73).
+      const birthYear = parseBirthYear(p.birth_date);
+      if (birthYear !== null) rmdStartAge = getIrsRmdStartAge(birthYear);
     }
     return {
       id: p.id,
@@ -93,6 +98,15 @@ function assembleSimInput(scenarioId: number): SimulationInput {
     annuityBasisRecovered: s.annuity_basis_recovered ?? 0,
   }));
 
+  // RSU / stock-lot proceeds (Stocks tab) → fixed yearly deposits into the
+  // first taxable account. Both engines consume input.rsuDepositsByYear; the
+  // conversion model lives in rsu-deposits.ts (mirrors MonteCarlo.xlsx).
+  const lotsRaw = db.prepare('SELECT * FROM stock_lots WHERE scenario_id = ? ORDER BY sort_order').all(scenarioId) as any[];
+  const rsuDepositsByYear = computeRsuDepositsByYear(lotsRaw, scenario.current_year, {
+    capitalGains: simParams.capital_gains_rate ?? 0.15,
+    ordinary: simParams.effective_income_tax_rate?.value ?? 0.16,
+  });
+
   const budgetItems = db.prepare('SELECT * FROM budget_items WHERE scenario_id = ?').all(scenarioId) as any[];
   const tier = scenario.active_budget_tier as 'targeted' | 'fallback' | 'lean';
   const amountCol = `amount_${tier}` as const;
@@ -118,6 +132,7 @@ function assembleSimInput(scenarioId: number): SimulationInput {
     persons,
     accounts,
     incomeStreams,
+    rsuDepositsByYear,
     baseSpending: baseSpendingTotal,
     healthcareSpending: healthcareSpendingTotal,
     taxEngineId: scenario.tax_engine_id,
