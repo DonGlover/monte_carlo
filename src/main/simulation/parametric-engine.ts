@@ -300,6 +300,14 @@ export function runTrialWithReturns(
     // Healthcare inflates from simulation start (t=0). The $18,470 value is in 2026 dollars,
     // so it will be higher by the time retirement starts in 2028.
     // HC is zeroed pre-retirement, but t keeps compounding so retirement-year amount is correct.
+    // Survivor spending drop (sheet AC): for a Couple, base spending is
+    // scaled by (1 − drop) once one spouse's plan-through year has passed —
+    // alivePersonIds.length === 1 is exactly that state (year > MIN of the
+    // two plan-through years). Legacy scenarios predating the param get the
+    // sheet's 0.15 default.
+    const survivorDropPct = input.householdType === 'Couple' && alivePersonIds.length === 1
+      ? (params.survivor_spending_drop?.value ?? 0.15)
+      : 0;
     const spendingResult = computeYearSpending(
       year < spendingStartYear ? 0 : input.baseSpending,
       year < spendingStartYear ? 0 : input.healthcareSpending,
@@ -308,6 +316,7 @@ export function runTrialWithReturns(
       t,  // years since simulation start (2026 budget dollars)
       params.spending_phasedown_year,
       params.spending_phasedown_pct,
+      survivorDropPct,
       year,
       params.spending_flexibility_pct.value,
       priorYearRealReturn,

@@ -51,6 +51,13 @@ export const VALIDATION_RULES: Record<string, ValidationRule> = {
     description: 'Social Security COLA effectiveness must be between 0% and 100%',
   },
 
+  survivor_spending_drop: {
+    min: 0,
+    max: 100,
+    format: 'percent',
+    description: 'Survivor spending drop must be between 0% and 100%',
+  },
+
   // Survivor percentage (0-100%)
   survivor_pct: {
     min: 0,

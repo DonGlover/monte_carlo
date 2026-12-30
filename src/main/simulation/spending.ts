@@ -50,6 +50,11 @@ export function healthcareCost(
 /**
  * Compute total spending for a year.
  * Returns { effectiveBaseSpending, healthcareCostAmount, totalSpending }.
+ *
+ * Chain: base × J × phase-down × survivor-drop, then flexibility. The
+ * survivor-drop (sheet AC column) scales base spending by (1 − pct) when the
+ * caller reports survivor state — the engine passes 0 unless the household
+ * is a Couple with one spouse past their plan-through year.
  */
 export function computeYearSpending(
   baseInitial: number,
@@ -59,6 +64,7 @@ export function computeYearSpending(
   yearsSinceStart: number,
   phasedownYear: number | null,
   phasedownPct: number,
+  survivorDropPct: number,
   year: number,
   flexibilityPct: number,
   priorYearRealReturn: number | null,
@@ -69,7 +75,8 @@ export function computeYearSpending(
     return { effectiveBaseSpending: 0, healthcareCostAmount: 0, totalSpending: 0 };
   }
 
-  const base = baseSpending(baseInitial, inflationIndex, phasedownYear, phasedownPct, year);
+  const base = baseSpending(baseInitial, inflationIndex, phasedownYear, phasedownPct, year)
+    * (1 - survivorDropPct);
   const effective = applySpendingFlexibility(base, flexibilityPct, priorYearRealReturn);
   const hc = healthcareCost(healthcareInitial, healthcareInflationRate, yearsSinceStart);
 

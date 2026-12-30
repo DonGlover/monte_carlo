@@ -54,7 +54,8 @@ export function QuickInputsPanel() {
     'equity_mean', 'equity_stddev', 'bond_mean', 'bond_stddev',
     'inflation_mean', 'inflation_stddev', 'healthcare_inflation_rate',
     'ss_cola_effectiveness', 'effective_income_tax_rate',
-    'spending_flexibility_pct', 'healthcare_premium_vs_cpi', 'cash_reserve_rate',
+    'spending_flexibility_pct', 'survivor_spending_drop',
+    'healthcare_premium_vs_cpi', 'cash_reserve_rate',
   ];
 
   function numInput(
@@ -268,6 +269,13 @@ export function QuickInputsPanel() {
           onNoteChange={n => updateAnnotatedNote('spending_flexibility_pct', n)}
         >
           {numInput('spending_flexibility_pct', '0.01')}
+        </TweakableField>
+        <TweakableField
+          label="Survivor Spending Drop"
+          note={getAnnotated<number>('survivor_spending_drop').note}
+          onNoteChange={n => updateAnnotatedNote('survivor_spending_drop', n)}
+        >
+          {numInput('survivor_spending_drop', '0.01')}
         </TweakableField>
         <TweakableField
           label="Healthcare vs CPI"

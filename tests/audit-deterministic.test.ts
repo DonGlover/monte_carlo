@@ -43,6 +43,7 @@ function buildAuditSimParams(): SimParams {
     ss_cola_effectiveness: { value: 0.85, note: null },  // sheet B88
     effective_income_tax_rate: { value: 0.16, note: null },
     spending_flexibility_pct: { value: 0.15, note: null },
+    survivor_spending_drop: { value: 0.15, note: null },  // sheet Results!I23
     healthcare_premium_vs_cpi: { value: 0.025, note: null },
     cash_reserve_enabled: { value: true, note: null },
     cash_reserve_rate: { value: 0.02, note: null },
@@ -889,6 +890,47 @@ describe('Audit stress scenarios', () => {
     expect(snapshots.length).toBe(3);
     const y2028 = findYear(snapshots, 2028);
     expect(y2028.totalIncome).toBeCloseTo(110645, 2);
+  });
+
+  it('Scenario F: survivor spending drop applies once one spouse exits the horizon', () => {
+    // Sheet AC: IF(AND(household_type="Couple", year > MIN(plan_through_years)),
+    //            1 − survivor_spending_drop, 1) on base spending. P2's
+    //            plan-through (2027) passes before P1's (2028), so 2028 is
+    //            the first survivor year. Zero returns/inflation keep J = 1
+    //            and the flexibility trigger (needs a negative real return)
+    //            silent; birth 1970 keeps both spouses below RMD age.
+    function build(drop: number) {
+      const input = cloneInput(buildAuditInput());
+      input.householdType = 'Couple';
+      input.persons = [
+        { ...input.persons[0], birthDate: '1970-01-01', planThroughYear: 2028, retirementYear: 2026, grossSalary: 0, contrib401kPct: 0, contribEmployerMatchPct: 0, contribEmployerMatchCap: 0 },
+        { ...input.persons[1], birthDate: '1970-01-01', planThroughYear: 2027, retirementYear: 2026, grossSalary: 0, contrib401kPct: 0, contribEmployerMatchPct: 0, contribEmployerMatchCap: 0 },
+      ];
+      input.accounts = [{ ...input.accounts[4], personId: input.persons[0].id, balance: 500000, costBasis: 500000, sortOrder: 1 }];
+      input.incomeStreams = [];
+      input.baseSpending = 100000;
+      input.healthcareSpending = 0;
+      input.rsuDepositsByYear = undefined;
+      input.simParams.survivor_spending_drop = { value: drop, note: null };
+      return input;
+    }
+
+    const seq: DeterministicReturns[] = [
+      { year: 2026, equityReturn: 0, bondReturn: 0, inflation: 0 },
+      { year: 2027, equityReturn: 0, bondReturn: 0, inflation: 0 },
+      { year: 2028, equityReturn: 0, bondReturn: 0, inflation: 0 },
+    ];
+    const withDrop = runDeterministicTrial(build(0.15), seq).snapshots;
+    const noDrop = runDeterministicTrial(build(0), seq).snapshots;
+
+    // 2026-2027: both spouses in horizon → drop does not apply.
+    expect(findYear(withDrop, 2026).totalSpending).toBeCloseTo(findYear(noDrop, 2026).totalSpending, 6);
+    expect(findYear(withDrop, 2027).totalSpending).toBeCloseTo(100000, 6);
+    expect(findYear(withDrop, 2027).totalSpending).toBeCloseTo(findYear(noDrop, 2027).totalSpending, 6);
+
+    // 2028: P2 has exited → base spending × (1 − 0.15).
+    expect(findYear(withDrop, 2028).totalSpending).toBeCloseTo(85000, 6);
+    expect(findYear(noDrop, 2028).totalSpending).toBeCloseTo(100000, 6);
   });
 
   it('Scenario E: disabling cash bucket keeps reserve at zero and is more pessimistic', () => {

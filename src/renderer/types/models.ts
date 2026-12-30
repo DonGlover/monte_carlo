@@ -15,6 +15,7 @@ export interface SimParams {
   ss_cola_effectiveness: Annotated<number>;
   effective_income_tax_rate: Annotated<number>;
   spending_flexibility_pct: Annotated<number>;
+  survivor_spending_drop: Annotated<number>;
   healthcare_premium_vs_cpi: Annotated<number>;
   cash_reserve_enabled: Annotated<boolean>;
   cash_reserve_rate: Annotated<number>;

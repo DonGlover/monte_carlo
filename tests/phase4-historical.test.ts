@@ -26,6 +26,7 @@ function makeSimParams(overrides: Partial<SimParams> = {}): SimParams {
     ss_cola_effectiveness: { value: 0.75, note: null },
     effective_income_tax_rate: { value: 0.16, note: null },
     spending_flexibility_pct: { value: 0.0, note: null },
+    survivor_spending_drop: { value: 0.15, note: null },
     healthcare_premium_vs_cpi: { value: 0.025, note: null },
     cash_reserve_enabled: { value: false, note: null },
     cash_reserve_rate: { value: 0.02, note: null },

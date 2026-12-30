@@ -172,6 +172,46 @@ describe('healthcareCost', () => {
   });
 });
 
+// ── 12.6+ Survivor spending drop (sheet AC column) ───────────────────────
+
+describe('computeYearSpending — survivor drop', () => {
+  // Signature: (base, healthcare, J, hcInfl, t, phasedownYear, phasedownPct,
+  //             survivorDropPct, year, flexibilityPct, priorRealReturn, maxPlanYear)
+
+  it('scales base spending by (1 − drop) when applicable', () => {
+    const r = computeYearSpending(100000, 0, 1, 0, 0, null, 0, 0.15, 2028, 0, null, 2050);
+    expect(r.totalSpending).toBeCloseTo(85000, 6);
+  });
+
+  it('is a no-op at drop = 0', () => {
+    const r = computeYearSpending(100000, 0, 1, 0, 0, null, 0, 0, 2028, 0, null, 2050);
+    expect(r.totalSpending).toBeCloseTo(100000, 6);
+  });
+
+  it('chains after phase-down (sheet order: J × phasedown × drop)', () => {
+    // J = 1.2, phase-down 20% at 2028, drop 15% → 100000 × 1.2 × 0.8 × 0.85
+    const r = computeYearSpending(100000, 0, 1.2, 0, 0, 2028, 0.20, 0.15, 2028, 0, null, 2050);
+    expect(r.totalSpending).toBeCloseTo(81600, 6);
+  });
+
+  it('applies before flexibility (drop shrinks the flexibility base too)', () => {
+    // 100000 × 0.85 × 0.90 — flexibility triggers on the dropped base
+    const r = computeYearSpending(100000, 0, 1, 0, 0, null, 0, 0.15, 2028, 0.10, -0.05, 2050);
+    expect(r.totalSpending).toBeCloseTo(76500, 6);
+  });
+
+  it('does not touch healthcare', () => {
+    const r = computeYearSpending(100000, 5000, 1, 0, 0, null, 0, 0.15, 2028, 0, null, 2050);
+    expect(r.healthcareCostAmount).toBeCloseTo(5000, 6);
+    expect(r.totalSpending).toBeCloseTo(90000, 6);
+  });
+
+  it('returns zeros beyond the planning horizon regardless of drop', () => {
+    const r = computeYearSpending(100000, 0, 1, 0, 0, null, 0, 0.15, 2051, 0, null, 2050);
+    expect(r.totalSpending).toBe(0);
+  });
+});
+
 // ── 12.8 Standard Deduction (tested via inflation index) ────────────────
 
 describe('standard deduction indexing', () => {
