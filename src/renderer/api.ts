@@ -48,7 +48,6 @@ declare global {
       exportPdf: (runId: number, mode: 'results-only' | 'full-report') => Promise<{ filePath: string } | null>;
       simulationDeleteRun: (runId: number) => Promise<void>;
       onPrintRequest: (callback: (data: any) => void) => () => void;
-      offPrintRequest: (callback: any) => void;
       doPrint: () => Promise<void>;
       logToPrint: (message: string) => void;
     };
@@ -125,7 +124,6 @@ export const api = {
     window.electronAPI.exportPdf(runId, mode),
   simulationDeleteRun: (runId: number): Promise<void> => window.electronAPI.simulationDeleteRun(runId),
   onPrintRequest: (callback: (data: any) => void): (() => void) => window.electronAPI.onPrintRequest(callback),
-  offPrintRequest: (callback: any): void => window.electronAPI.offPrintRequest(callback),
   doPrint: (): Promise<void> => window.electronAPI.doPrint(),
   logToPrint: (message: string): void => window.electronAPI.logToPrint(message),
 };

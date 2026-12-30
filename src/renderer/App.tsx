@@ -111,10 +111,13 @@ function PrintView() {
       document.body.classList.add('print-preview');
       setPrintData(data);
     };
-    api.onPrintRequest(handler);
+    // Use the unsubscribe returned by onPrintRequest — it removes the exact
+    // wrapper listener that was registered. (The old offPrintRequest(handler)
+    // was a no-op and leaked the listener when PrintView unmounted.)
+    const unsubscribe = api.onPrintRequest(handler);
     return () => {
       document.body.classList.remove('print-preview');
-      api.offPrintRequest(handler);
+      unsubscribe();
     };
   }, []);
 

@@ -60,9 +60,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onPrintRequest: (callback: (data: any) => void) => {
     const listener = (_event: any, data: any) => callback(data);
     ipcRenderer.on('print-request', listener);
+    // The returned unsubscribe removes the WRAPPER listener. (The former
+    // offPrintRequest(rawCallback) was a no-op — the raw callback was never
+    // registered — and leaked the listener on unmount.)
     return () => ipcRenderer.removeListener('print-request', listener);
   },
-  offPrintRequest: (callback: any) => ipcRenderer.removeListener('print-request', callback),
   doPrint: () => ipcRenderer.invoke('do-print'),
   logToPrint: (message: string) => ipcRenderer.send('print-log', message),
 });
