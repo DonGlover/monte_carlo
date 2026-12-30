@@ -51,6 +51,14 @@ module.exports = {
           target: 'main',
         },
         {
+          // Simulation worker — spawned per run by src/main/simulation/
+          // sim-runner.ts. Shares vite.main.config.ts and emits
+          // .vite/build/sim-worker.js next to main.js.
+          entry: 'src/main/sim-worker.ts',
+          config: 'vite.main.config.ts',
+          target: 'main',
+        },
+        {
           entry: 'src/preload/preload.ts',
           config: 'vite.preload.config.ts',
           target: 'preload',

@@ -2,8 +2,10 @@
 
 import { ipcMain } from 'electron';
 import { getDb } from '../database/connection';
-import { runParametricSimulation, runSingleParametricTrial } from '../simulation/parametric-engine';
-import { runHistoricalSimulation, runSingleHistoricalTrial } from '../simulation/historical-engine';
+import { runSingleParametricTrial } from '../simulation/parametric-engine';
+import { runSingleHistoricalTrial } from '../simulation/historical-engine';
+import { runSimulationJob } from '../simulation/sim-runner';
+import type { SimJob } from '../simulation/sim-job';
 import type { SimulationInput, PersonInput, AccountInput, IncomeStreamInput } from '../simulation/types';
 import type { SimParams, HistoricalDataRow } from '../../renderer/types/models';
 import { getIrsRmdStartAge } from '../simulation/rmd-table';
@@ -169,11 +171,15 @@ export function registerSimulationHandlers(): void {
       }
     };
 
-    let output;
+    // Dispatch to a worker thread (sim-runner.ts) so the trial loop never
+    // blocks the main process. Falls back to in-process execution if the
+    // worker bundle is unavailable.
+    let job: SimJob;
     if (engine === 'parametric') {
-      output = runParametricSimulation(simInput, onProgress);
+      job = { engine: 'parametric', input: simInput };
     } else if (engine === 'historical') {
-      // Load historical data from DB
+      // Load historical data from DB in the main process — the worker has
+      // no database access; the series travels with the job.
       const historicalData = db.prepare(
         'SELECT year, equity_return, bond_return, cpi FROM historical_data ORDER BY year'
       ).all() as HistoricalDataRow[];
@@ -182,10 +188,12 @@ export function registerSimulationHandlers(): void {
         throw new Error('No historical data found. The database may not have been seeded properly.');
       }
 
-      output = runHistoricalSimulation(simInput, historicalData, onProgress);
+      job = { engine: 'historical', input: simInput, historicalData };
     } else {
       throw new Error(`Unknown engine "${engine}"`);
     }
+
+    const output = await runSimulationJob(job, onProgress);
 
     // Store run in database
     const insertRun = db.prepare(`
