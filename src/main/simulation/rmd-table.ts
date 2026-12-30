@@ -77,15 +77,3 @@ export function getIrsRmdStartAge(birthYear: number): number {
   if (birthYear >= 1951) return 73;
   return 72;
 }
-
-/**
- * Spreadsheet-matching RMD divisor using the linear approximation from the spreadsheet:
- *   MAX(52.7 - 0.365 × age, 2)
- * This diverges from the IRS Pub 590-B table at ages 74+, producing lower RMDs
- * at older ages (spreadsheet formula gives higher divisors than actual IRS table).
- * Used for simulation reconciliation with MonteCarlo.xlsx.
- */
-export function getDistributionPeriodApprox(age: number): number {
-  if (age < 72) return Infinity;
-  return Math.max(52.7 - 0.365 * age, 2);
-}
